@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 — 2026-11-25
+- La sección **Arquitectura** suma Growlat App (solo con esa plataforma): `#/arquitectura-gdm` embebe `arquitectura/growlat-app/index.html`, con capturas, observaciones de UX, pendientes y diferencias con Growlat Conversations.
+- Capturas de producción con datos personales, token y selector de proyecto difuminados; Back Office fuera del alcance publicado.
+
 ## 2.3.0 — 2026-11-06
 - Nueva sección **Arquitectura** (solo Growlat Conversations): `#/arquitectura-gc` embebe `arquitectura/growlat-conversations/index.html`, el árbol navegable de la arquitectura de la información con capturas, observaciones de UX y pendientes.
 - Capturas con datos personales y URLs internas difuminados; Back Office fuera del alcance publicado.

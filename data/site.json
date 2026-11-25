@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "updated": "2026-11-06",
   "figma": {
     "file": "Growlat Design System",
@@ -256,6 +256,14 @@
   ],
   "changelog": [
     {
+      "version": "2.4.0",
+      "date": "2026-11-25",
+      "notes": [
+        "La sección Arquitectura suma el árbol de Growlat App, visible solo con esa plataforma: módulos, rutas, capturas, observaciones de UX, pendientes y diferencias con Growlat Conversations.",
+        "Capturas de producción con nombres, emails, token y selector de proyecto difuminados. Back Office no se incluye."
+      ]
+    },
+    {
       "version": "2.3.0",
       "date": "2026-11-06",
       "notes": [
@@ -342,6 +350,14 @@
       "src": "arquitectura/growlat-conversations/index.html",
       "updated": "29/09/2026",
       "summary": "Árbol navegable de Growlat Conversations: módulos, rutas, pantallas fuera del menú y estados del sistema, con capturas, observaciones de UX y pendientes del relevamiento."
+    },
+    {
+      "slug": "arquitectura-gdm",
+      "title": "Arquitectura de la información",
+      "platform": "app",
+      "src": "arquitectura/growlat-app/index.html",
+      "updated": "25/11/2026",
+      "summary": "Árbol navegable de Growlat App: módulos, rutas, pantallas fuera del menú y estados del sistema, con capturas, observaciones de UX, pendientes del relevamiento y diferencias con Growlat Conversations."
     }
   ]
 }

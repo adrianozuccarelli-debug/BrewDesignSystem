@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Arquitectura Growlat App</title>
+<script>if(window.self!==window.top)document.documentElement.classList.add("embed")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: panel de árbol a la izquierda + panel de detalle a la derecha; apila en mobile. Tokens BREW DS (Growlat App). */
+:root{
+  color-scheme:light;
+  --bg:#F5F5F7; --card:#FFFFFF; --border:#E5E5EA; --border-sub:#F0F0F2;
+  --fg:#424242; --fg2:#6B6B72; --fg3:#8E8E95;
+  --brand:#6D2FE6; --brand-hover:#5A25BF; --brand-subtle:rgba(109,47,230,.08); --brand-border:rgba(109,47,230,.24);
+  --nav:#0E1721;
+  --warn-bg:#FFFBEB; --warn-bd:#FDE68A; --warn-fg:#92400E;
+  --info-bg:#EFF6FF; --info-bd:#BFDBFE; --info-fg:#1E40AF;
+  --err-bg:#FEF2F2; --err-bd:#FECACA; --err-fg:#DC2626;
+  --mkt-bg:#F5F3FF; --mkt-bd:#C4B5FD; --mkt-fg:#5B21B6;
+  --line:#D6D6DC;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Poppins", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:20px;padding-block:28px 48px;display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.6rem;margin:0;text-wrap:balance}
+.sub{color:var(--fg2);margin:4px 0 0;max-width:70ch}
+.meta{font-size:12px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;min-width:110px}
+.stat b{display:block;font-family:var(--f-display);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--fg2)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search{flex:1 1 240px;min-width:0;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:4px;padding:8px 12px;font:inherit}
+.search:focus-visible,.chip:focus-visible,.node-row:focus-visible,.btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--fg2);border-radius:100px;padding:4px 12px;font:500 12px var(--f-body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--brand-subtle);border-color:var(--brand-border);color:var(--brand)}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:4px;padding:6px 12px;font:500 12px var(--f-body);cursor:pointer}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--fg2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;min-width:0}
+.panel-h{padding:14px 18px;border-bottom:1px solid var(--border-sub);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.panel-h h2{font-family:var(--f-display);font-size:1rem;margin:0}
+.tree{padding:10px 8px 16px;overflow-x:auto}
+ul.t{list-style:none;margin:0;padding-left:20px;position:relative}
+ul.t.root{padding-left:0}
+ul.t li{position:relative}
+ul.t:not(.root)>li::before{content:"";position:absolute;left:-12px;top:0;bottom:0;border-left:1px solid var(--line)}
+ul.t:not(.root)>li:last-child::before{height:17px;bottom:auto}
+ul.t:not(.root)>li::after{content:"";position:absolute;left:-12px;top:17px;width:10px;border-top:1px solid var(--line)}
+.node-row{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;cursor:pointer;min-height:34px;white-space:nowrap}
+.node-row:hover{background:var(--bg)}
+.node-row.sel{background:var(--brand-subtle)}
+.tog{width:18px;height:18px;flex:none;display:grid;place-items:center;color:var(--fg3);border-radius:4px}
+.tog svg{transition:transform .15s}
+li.collapsed>.node-row .tog svg{transform:rotate(-90deg)}
+li.collapsed>ul{display:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.lbl{font-weight:500}
+.lvl0>.node-row .lbl{font-family:var(--f-display);font-weight:700;font-size:15px}
+.path{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11px;color:var(--fg3)}
+.tag{font-size:10px;font-weight:600;border-radius:100px;padding:1px 8px;border:1px solid;letter-spacing:.02em}
+.tag.visto{background:var(--brand-subtle);border-color:var(--brand-border);color:var(--brand)}
+.tag.ruta{background:var(--bg);border-color:var(--border);color:var(--fg2)}
+.tag.gap{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-fg)}
+.tag.oculta{background:var(--info-bg);border-color:var(--info-bd);color:var(--info-fg)}
+.tag.rol{background:var(--mkt-bg);border-color:var(--mkt-bd);color:var(--mkt-fg)}
+.tag.cam{font-size:10px;color:var(--fg2);border-color:var(--border)}
+.hidden-by-filter{display:none}
+.detail{padding:18px;display:flex;flex-direction:column;gap:14px;position:sticky;top:env(safe-area-inset-top,0px)}
+.detail h3{font-family:var(--f-display);margin:0;font-size:1.15rem}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:13px}
+.kv dt{color:var(--fg2);font-size:12px}
+.kv dd{margin:0;word-break:break-word}
+.shot{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg)}
+.shot img{display:block;width:100%}
+.shot figcaption{font-size:11px;color:var(--fg2);padding:6px 10px}
+.empty{color:var(--fg2);font-size:13px;border:1px dashed var(--border);border-radius:8px;padding:14px}
+.gaps{padding:6px 18px 18px}
+.gaps table{width:100%;border-collapse:collapse;font-size:13px}
+.gaps th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--border)}
+.gaps td{padding:10px 8px;border-bottom:1px solid var(--border-sub);vertical-align:top}
+.gaps .tblw{overflow-x:auto}
+.note{font-size:12px;color:var(--fg2)}
+.findings{padding:8px 18px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.finding{border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.finding b{font-size:13px}
+.finding p{margin:0;font-size:12.5px;color:var(--fg2)}
+.fcat{align-self:flex-start}
+
+/* ---------- Canvas ---------- */
+.views{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--card)}
+.views button{border:0;background:transparent;color:var(--fg2);font:500 13px var(--f-body);padding:7px 16px;cursor:pointer}
+.views button[aria-selected="true"]{background:var(--brand);color:#fff}
+.canvas-wrap:fullscreen{height:100vh;border-radius:0}
+.canvas-wrap{position:relative;height:max(560px,calc(100vh - 170px));background:var(--bg);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.viewport{position:absolute;inset:0;cursor:grab;touch-action:none;
+  background-image:radial-gradient(circle,var(--line) 1px,transparent 1.2px);background-size:24px 24px}
+.viewport.drag{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.world svg path{fill:none;stroke:var(--line);stroke-width:1.5}
+.world svg path.hl{stroke:var(--brand);stroke-width:2.2}
+.cnode{position:absolute;width:236px;background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 1px 2px rgba(14,23,33,.06);cursor:pointer;display:flex;flex-direction:column;overflow:hidden;transition:opacity .15s,box-shadow .15s}
+.cnode:hover{box-shadow:0 4px 14px rgba(14,23,33,.12)}
+.cnode.sel{outline:2px solid var(--brand);outline-offset:1px}
+.cnode.dim{opacity:.22}
+.cnode.root{width:260px;background:var(--nav);color:#fff;border-color:var(--nav)}
+.cnode.root .ct{color:#fff;font-size:18px}
+.cnode.root .cp{white-space:normal}
+.cnode .cbar{height:4px;flex:none}
+.cnode .cb{padding:8px 10px 9px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cnode .ct{font-weight:600;font-size:13px;line-height:1.3;display:flex;gap:6px;align-items:flex-start}
+.cnode.mod .ct{font-family:var(--f-display);font-size:15px}
+.cnode .cp{font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cnode .ctags{display:flex;flex-wrap:wrap;gap:4px}
+.cnode .ctags .tag{font-size:9px;padding:0 6px}
+.cnode .cimg{height:96px;background:var(--bg) center top/cover no-repeat;border-bottom:1px solid var(--border-sub);position:relative}
+.cnode .cimg b{position:absolute;right:6px;bottom:6px;background:rgba(14,23,33,.72);color:#fff;font-size:10px;border-radius:100px;padding:1px 7px;font-weight:500}
+.cfoot{border-top:1px solid var(--border-sub);padding:5px 8px;display:flex;justify-content:flex-end}
+.ctog{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--fg2);font:600 11px var(--f-body);padding:3px 6px;border-radius:4px;cursor:pointer}
+.ctog:hover{background:var(--brand-subtle);color:var(--brand)}
+.cnode.root .cfoot{display:none}
+.ctools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:5}
+.ctools .btn{background:var(--card);box-shadow:0 1px 3px rgba(14,23,33,.08)}
+.zoomlbl{font:500 12px var(--f-body);color:var(--fg2);background:var(--card);border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.minimap{position:absolute;left:12px;bottom:12px;width:200px;height:130px;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 1px 3px rgba(14,23,33,.08);z-index:5;cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:var(--brand-hover)}
+.btn:disabled{opacity:.5;cursor:default}
+.upbox{border:1.5px dashed var(--brand-border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--brand-subtle)}
+.upbox.drag{border-color:var(--brand);border-style:solid}
+.upbox h4{margin:0;font-size:13px;font-weight:600}
+.upbox p{margin:0;font-size:12px;color:var(--fg2)}
+.upbox textarea{width:100%;min-height:64px;font:13px/1.45 var(--f-body);border:1px solid var(--border);border-radius:6px;padding:8px 10px;background:var(--card);color:var(--fg);resize:vertical}
+.upbox .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.upthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.upthumbs figure{margin:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;position:relative;background:var(--card)}
+.upthumbs img{display:block;width:100%;height:72px;object-fit:cover}
+.upthumbs button{position:absolute;top:4px;right:4px;border:0;border-radius:4px;background:rgba(14,23,33,.72);color:#fff;font:600 10px var(--f-body);padding:2px 6px;cursor:pointer}
+.upmsg{font-size:12px;color:var(--fg2);min-height:1em}
+.upmsg.err{color:var(--err-fg)}
+.tag.nocap{background:var(--bg);border-color:var(--border);color:var(--fg3)}
+.tag.upl{background:var(--info-bg);border-color:var(--info-bd);color:var(--info-fg)}
+.capsum{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0}
+.caps{padding:6px 18px 18px}
+.caps details{border-bottom:1px solid var(--border-sub)}
+.caps summary{cursor:pointer;padding:10px 4px;font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center;list-style:none}
+.caps summary::-webkit-details-marker{display:none}
+.caps summary .note{font-weight:400}
+.caps ul{list-style:none;margin:0 0 10px;padding:0}
+.caps li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 4px 6px 16px;border-top:1px solid var(--border-sub);flex-wrap:wrap}
+.caps li .w{min-width:0;flex:1 1 220px;font-size:13px}
+.caps li .w .path{display:block}
+.caps li .a{display:flex;gap:8px;align-items:center}
+.viewport,.ctools,.minimap,.chelp{-webkit-user-select:none;user-select:none}
+.viewport.drag{cursor:grabbing}
+.uxo{border:1px solid var(--mkt-bd);background:var(--mkt-bg);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.uxo h4{margin:0;font-size:13px;font-weight:600;color:var(--mkt-fg)}
+.uxo ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.uxo li{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45}
+.uxo li .tag{flex:none;margin-top:2px}
+.tag.ux{background:var(--mkt-bg);border-color:var(--mkt-bd);color:var(--mkt-fg)}
+.shot img,.upthumbs img{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:1000;background:rgba(8,12,18,.92);display:flex;flex-direction:column;color:#E4E6EA;font-family:var(--f-body)}
+.lb[hidden]{display:none}
+.lb-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;flex-wrap:wrap}
+.lb-bar .cap{flex:1 1 200px;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-bar .cnt{font-size:12px;color:#A3A9B3;font-variant-numeric:tabular-nums}
+.lb-bar button{border:1px solid #2F3B4B;background:#131B24;color:#E4E6EA;border-radius:4px;padding:6px 12px;font:500 12px var(--f-body);cursor:pointer}
+.lb-bar button:hover{border-color:#4CC9A2}
+.lb-bar button:disabled{opacity:.4;cursor:default}
+.lb-stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
+.lb-stage img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;border-radius:4px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.lb-stage.real{display:block}
+.lb-stage.real img{height:auto;cursor:zoom-out;box-shadow:none}
+.lb-hint{font-size:11px;color:#7C8490;padding:0 16px 10px;text-align:center}
+.shot figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shot-rm{display:none;border:1px solid var(--border);background:var(--card);color:var(--fg2);border-radius:4px;padding:2px 8px;font:600 11px var(--f-body);cursor:pointer;flex:none}
+.shot-rm:hover{border-color:var(--err-bd);color:var(--err-fg)}
+.shot-rm[data-armed]{background:var(--err-bg);border-color:var(--err-bd);color:var(--err-fg)}
+body.can-edit .shot-rm{display:inline-block}
+.shot-hid{font-size:12px}
+.linkbtn{border:0;background:none;padding:0;color:var(--brand);font:600 12px var(--f-body);cursor:pointer;text-decoration:underline}
+.shot-hid .linkbtn{display:none}body.can-edit .shot-hid .linkbtn{display:inline}
+[hidden]{display:none!important}
+.embed header.top h1,.embed header.top .sub{display:none}
+.upslot,#capsPanel,.shot-rm,.shot-hid{display:none!important}
+.cdetail{position:absolute;top:0;right:0;bottom:0;width:min(400px,92%);background:var(--card);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(14,23,33,.10);z-index:6;overflow-y:auto;transform:translateX(102%);transition:transform .2s}
+.cdetail.open{transform:none}
+.cdetail .detail{position:static}
+.cclose{position:sticky;top:0;display:flex;justify-content:flex-end;padding:10px 12px 0;background:var(--card);z-index:1}
+.chelp{position:absolute;right:12px;bottom:12px;font-size:11px;color:var(--fg3);background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 9px;z-index:4}
+@media (max-width:700px){.minimap,.chelp{display:none}}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Árbol de arquitectura · Growlat App (Data Marketing)</h1>
+      <p class="sub">Estructura completa de la app: navegación del menú, header, rutas que no están en el menú y estados del sistema. En el canvas arrastrá para moverte, usá la rueda o la pinza para hacer zoom y tocá un nodo para ver su ruta, permiso, contenido y capturas.</p>
+      <p class="meta">Fuente: router de la app + recorrido en solo lectura en producción · 1356 px · relevado el 25/11/2026 · los datos personales de las capturas están difuminados</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="toolbar">
+    <div class="views" role="tablist" aria-label="Vista">
+      <button role="tab" id="v-canvas" aria-selected="true">Canvas</button>
+      <button role="tab" id="v-list" aria-selected="false">Lista</button>
+    </div>
+    <input id="q" class="search" type="search" placeholder="Buscar pantalla o ruta… (ej. segmentos, /reports)" aria-label="Buscar en el árbol">
+    <button class="chip" id="f-visto" aria-pressed="false">Vistas en recorrido</button>
+    <button class="chip" id="f-gap" aria-pressed="false">Pendientes</button>
+    <button class="chip" id="f-oculta" aria-pressed="false">Fuera del menú</button>
+    <button class="chip" id="f-prod" aria-pressed="false" hidden>Con datos de producción</button>
+    <button class="chip" id="f-ux" aria-pressed="false">Con observaciones UX</button>
+    <button class="chip" id="f-nocap" aria-pressed="false">Sin captura</button>
+    <button class="btn" id="exp">Expandir todo</button>
+    <button class="btn" id="col">Contraer a módulos</button>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--brand)"></i>Módulo / sección</span>
+    <span><i style="background:#3B82F6"></i>Vista / listado</span>
+    <span><i style="background:#F59E0B"></i>Crear / editar (formulario, wizard, builder)</span>
+    <span><i style="background:#0D9488"></i>Detalle / estadísticas</span>
+    <span><i style="background:#94A3B8"></i>Overlay (dropdown, menú, modal)</span>
+    <span><i style="background:#EF4444"></i>Sistema / error</span>
+  </div>
+
+  <section class="canvas-wrap" id="canvasView" aria-label="Canvas del árbol">
+    <div class="viewport" id="vp"><div class="world" id="world"><svg id="edges"></svg></div></div>
+    <div class="ctools">
+      <button class="btn" id="zout" aria-label="Alejar">−</button>
+      <span class="zoomlbl" id="zlbl">100%</span>
+      <button class="btn" id="zin" aria-label="Acercar">+</button>
+      <button class="btn" id="zfit">Ver todo</button>
+      <button class="btn" id="cexp">Expandir todo</button>
+      <button class="btn" id="ccol">Solo módulos</button>
+      <button class="btn" id="cfull">Pantalla completa</button>
+    </div>
+    <canvas class="minimap" id="mini" width="400" height="260" aria-label="Minimapa"></canvas>
+    <div class="chelp">Arrastrá para moverte · rueda o pinza para zoom · clic en un nodo para ver el detalle</div>
+    <aside class="cdetail" id="cdetailWrap" aria-label="Detalle del nodo"><div class="cclose"><button class="btn" id="cclose">Cerrar</button></div><div class="detail" id="cdetail"></div></aside>
+  </section>
+
+  <div class="main" id="listView" hidden>
+    <section class="panel" aria-label="Árbol">
+      <div class="panel-h"><h2>Mapa del sitio</h2><span class="note" id="count"></span></div>
+      <div class="tree" id="tree"></div>
+    </section>
+    <aside class="panel" aria-label="Detalle del nodo">
+      <div class="detail" id="detail"></div>
+    </aside>
+  </div>
+
+  <section class="panel" aria-label="Hallazgos">
+    <div class="panel-h"><h2>Hallazgos del recorrido</h2><span class="note">Inconsistencias de arquitectura, patrones, copy y datos</span></div>
+    <div class="findings" id="findings"></div>
+  </section>
+
+  <section class="panel" aria-label="Pendientes">
+    <div class="panel-h"><h2>Pendientes del relevamiento</h2><span class="note">Acciones que no se ejecutaron, pantallas sin datos y preguntas abiertas</span></div>
+    <div class="gaps"><div class="tblw"><table id="gaps"><thead><tr><th>Dónde</th><th>Tipo</th><th>Qué necesito</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+  <section class="panel" aria-label="Capturas que faltan" id="capsPanel">
+    <div class="panel-h"><h2>Capturas que faltan</h2><span class="note">Subí la captura desde el detalle de cada nodo. Cuando termines, avisame en el chat y las analizo para completar las cards.</span></div>
+    <div class="capsum" id="capsum"></div>
+    <div class="caps" id="caps"></div>
+  </section>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Captura ampliada">
+  <div class="lb-bar"><span class="cnt" id="lbCnt"></span><span class="cap" id="lbCap"></span>
+    <button type="button" id="lbPrev" aria-label="Captura anterior">← Anterior</button><button type="button" id="lbNext" aria-label="Captura siguiente">Siguiente →</button>
+    <button type="button" id="lbReal">Ajustar al ancho</button><button type="button" id="lbClose">Cerrar ✕</button></div>
+  <div class="lb-stage" id="lbStage"><img id="lbImg" alt=""></div>
+  <div class="lb-hint">Esc para cerrar · ← → para moverte · clic en la imagen para ajustarla al ancho y hacer scroll</div>
+</div>
+<script>
+const IMGS = {"01-dashboard": "img/01-dashboard.jpg", "01b-dashboard-scroll": "img/01b-dashboard-scroll.jpg", "02-header-selector-proyecto": "img/02-header-selector-proyecto.jpg", "03-header-selector-apps": "img/03-header-selector-apps.jpg", "04-header-notificaciones": "img/04-header-notificaciones.jpg", "05-header-menu-usuario": "img/05-header-menu-usuario.jpg", "06a-reportes-ventas": "img/06a-reportes-ventas.jpg", "06b-reportes-ventas": "img/06b-reportes-ventas.jpg", "06c-reportes-ventas": "img/06c-reportes-ventas.jpg", "06d-reportes-ventas": "img/06d-reportes-ventas.jpg", "06e-reportes-ventas": "img/06e-reportes-ventas.jpg", "06f-reportes-ventas": "img/06f-reportes-ventas.jpg", "06g-reportes-ventas": "img/06g-reportes-ventas.jpg", "07a-reportes-rfm": "img/07a-reportes-rfm.jpg", "07b-reportes-rfm": "img/07b-reportes-rfm.jpg", "08a-reportes-campanas": "img/08a-reportes-campanas.jpg", "08b-reportes-campanas": "img/08b-reportes-campanas.jpg", "08c-reportes-campanas": "img/08c-reportes-campanas.jpg", "08d-reportes-campanas": "img/08d-reportes-campanas.jpg", "08e-reportes-campanas": "img/08e-reportes-campanas.jpg", "08f-reportes-campanas": "img/08f-reportes-campanas.jpg", "09a-reportes-web-personalizaciones": "img/09a-reportes-web-personalizaciones.jpg", "09b-reportes-web-personalizaciones": "img/09b-reportes-web-personalizaciones.jpg", "09c-reportes-web-personalizaciones": "img/09c-reportes-web-personalizaciones.jpg", "09d-reportes-web-personalizaciones": "img/09d-reportes-web-personalizaciones.jpg", "09e-reportes-web-personalizaciones": "img/09e-reportes-web-personalizaciones.jpg", "10a-reportes-web-navegacion": "img/10a-reportes-web-navegacion.jpg", "10b-reportes-web-navegacion": "img/10b-reportes-web-navegacion.jpg", "10c-reportes-web-navegacion": "img/10c-reportes-web-navegacion.jpg", "11a-reportes-productos-ventas": "img/11a-reportes-productos-ventas.jpg", "11b-reportes-productos-ventas": "img/11b-reportes-productos-ventas.jpg", "11c-reportes-productos-ventas": "img/11c-reportes-productos-ventas.jpg", "11d-reportes-productos-ventas": "img/11d-reportes-productos-ventas.jpg", "12a-reportes-productos-navegacion": "img/12a-reportes-productos-navegacion.jpg", "12b-reportes-productos-navegacion": "img/12b-reportes-productos-navegacion.jpg", "13a-audiencia-segmentos": "img/13a-audiencia-segmentos.jpg", "13b-audiencia-segmentos-tabla": "img/13b-audiencia-segmentos-tabla.jpg", "13c-audiencia-segmentos-menu": "img/13c-audiencia-segmentos-menu.jpg", "14a-segmento-editar-condiciones": "img/14a-segmento-editar-condiciones.jpg", "14b-segmento-editar-condiciones": "img/14b-segmento-editar-condiciones.jpg", "14c-segmento-editar-condiciones": "img/14c-segmento-editar-condiciones.jpg", "14d-segmento-dialog-cambios-sin-guardar": "img/14d-segmento-dialog-cambios-sin-guardar.jpg", "15a-audiencia-perfiles": "img/15a-audiencia-perfiles.jpg", "15b-audiencia-perfiles-tabla": "img/15b-audiencia-perfiles-tabla.jpg", "15c-audiencia-perfiles-paginador": "img/15c-audiencia-perfiles-paginador.jpg", "16a-perfil-detalle": "img/16a-perfil-detalle.jpg", "16b-perfil-detalle": "img/16b-perfil-detalle.jpg", "16c-perfil-detalle": "img/16c-perfil-detalle.jpg", "16d-perfil-detalle": "img/16d-perfil-detalle.jpg", "16e-perfil-detalle": "img/16e-perfil-detalle.jpg", "17-audiencia-excluidos": "img/17-audiencia-excluidos.jpg", "18a-audiencia-metricas": "img/18a-audiencia-metricas.jpg", "18b-audiencia-metricas": "img/18b-audiencia-metricas.jpg", "19-audiencia-segmentos-estaticos": "img/19-audiencia-segmentos-estaticos.jpg", "20a-segmentos-libreria": "img/20a-segmentos-libreria.jpg", "20b-segmentos-libreria": "img/20b-segmentos-libreria.jpg", "21-segmento-nuevo-drawer-propiedades": "img/21-segmento-nuevo-drawer-propiedades.jpg", "22a-diseno-plantillas-grilla": "img/22a-diseno-plantillas-grilla.jpg", "22b-diseno-plantillas-hover": "img/22b-diseno-plantillas-hover.jpg", "22c-diseno-plantillas-lista": "img/22c-diseno-plantillas-lista.jpg", "22d-diseno-subnav-scroll": "img/22d-diseno-subnav-scroll.jpg", "23-diseno-plantillas-libreria": "img/23-diseno-plantillas-libreria.jpg", "24-diseno-editor-plantilla": "img/24-diseno-editor-plantilla.jpg", "25-diseno-whatsapp-plantillas": "img/25-diseno-whatsapp-plantillas.jpg", "26a-diseno-bloques": "img/26a-diseno-bloques.jpg", "26b-diseno-bloques-libreria": "img/26b-diseno-bloques-libreria.jpg", "27-diseno-apariencia": "img/27-diseno-apariencia.jpg", "28-diseno-pie-de-pagina": "img/28-diseno-pie-de-pagina.jpg", "29-diseno-desuscripciones": "img/29-diseno-desuscripciones.jpg", "30-contenido-colecciones": "img/30-contenido-colecciones.jpg", "31a-contenido-productos": "img/31a-contenido-productos.jpg", "31b-contenido-productos-grilla": "img/31b-contenido-productos-grilla.jpg", "32-contenido-libreria": "img/32-contenido-libreria.jpg", "33-contenido-coleccion-detalle": "img/33-contenido-coleccion-detalle.jpg", "34-contenido-coleccion-editar": "img/34-contenido-coleccion-editar.jpg", "35-campanas-selector-tipo": "img/35-campanas-selector-tipo.jpg", "36a-campanas-manuales": "img/36a-campanas-manuales.jpg", "36b-campanas-manuales-nueva-menu": "img/36b-campanas-manuales-nueva-menu.jpg", "37a-campana-manual-detalle": "img/37a-campana-manual-detalle.jpg", "37b-campana-manual-detalle": "img/37b-campana-manual-detalle.jpg", "37c-campana-manual-detalle": "img/37c-campana-manual-detalle.jpg", "38a-campana-manual-estadisticas": "img/38a-campana-manual-estadisticas.jpg", "38b-campana-manual-estadisticas": "img/38b-campana-manual-estadisticas.jpg", "38c-campana-manual-estadisticas": "img/38c-campana-manual-estadisticas.jpg", "39a-campanas-flujos": "img/39a-campanas-flujos.jpg", "39b-campanas-flujos-scroll": "img/39b-campanas-flujos-scroll.jpg", "39c-campanas-flujos-menu": "img/39c-campanas-flujos-menu.jpg", "40-campanas-flujos-libreria": "img/40-campanas-flujos-libreria.jpg", "41a-flujo-builder-vista": "img/41a-flujo-builder-vista.jpg", "41b-flujo-builder-edicion": "img/41b-flujo-builder-edicion.jpg", "42-flujo-estadisticas": "img/42-flujo-estadisticas.jpg", "43-personalizaciones-listado": "img/43-personalizaciones-listado.jpg", "44-personalizaciones-libreria": "img/44-personalizaciones-libreria.jpg", "45a-personalizacion-editar": "img/45a-personalizacion-editar.jpg", "45b-personalizacion-editar": "img/45b-personalizacion-editar.jpg", "46-campanas-trafico": "img/46-campanas-trafico.jpg", "47a-preferencias-ajustes": "img/47a-preferencias-ajustes.jpg", "47b-preferencias-ajustes": "img/47b-preferencias-ajustes.jpg", "48-preferencias-equipo": "img/48-preferencias-equipo.jpg", "49-preferencias-funciones": "img/49-preferencias-funciones.jpg", "50a-preferencias-rfm": "img/50a-preferencias-rfm.jpg", "50b-preferencias-rfm": "img/50b-preferencias-rfm.jpg", "51-preferencias-personalizaciones": "img/51-preferencias-personalizaciones.jpg", "52a-preferencias-importar": "img/52a-preferencias-importar.jpg", "52b-preferencias-importar-nueva": "img/52b-preferencias-importar-nueva.jpg", "53-preferencias-campos": "img/53-preferencias-campos.jpg", "54-preferencias-tokens": "img/54-preferencias-tokens.jpg", "55-preferencias-master-profile": "img/55-preferencias-master-profile.jpg", "56-preferencias-notificaciones": "img/56-preferencias-notificaciones.jpg", "57a-canales-todos": "img/57a-canales-todos.jpg", "57b-canales-todos-scroll": "img/57b-canales-todos-scroll.jpg", "58a-integraciones": "img/58a-integraciones.jpg", "58b-integraciones-menu": "img/58b-integraciones-menu.jpg", "59a-integracion-wizard-cargando": "img/59a-integracion-wizard-cargando.jpg", "59b-integracion-wizard": "img/59b-integracion-wizard.jpg", "60a-integracion-detalle": "img/60a-integracion-detalle.jpg", "60b-integracion-detalle": "img/60b-integracion-detalle.jpg", "61a-canales-instalados": "img/61a-canales-instalados.jpg", "61b-canal-credenciales": "img/61b-canal-credenciales.jpg", "62-usuario-preferencias": "img/62-usuario-preferencias.jpg", "63-invitaciones": "img/63-invitaciones.jpg", "64-sistema-404": "img/64-sistema-404.jpg"};
+const TYPE_COLOR={mod:'var(--brand)',vista:'#3B82F6',form:'#F59E0B',det:'#0D9488',ov:'#94A3B8',sys:'#EF4444'};
+const NEED={revisar:['A revisar','gap'],trigger:['Requiere acción','gap'],contexto:['Falta contexto','oculta'],datos:['Faltan datos de prueba','rol']};
+const TYPE_NAME={mod:'Módulo / sección',vista:'Vista / listado',form:'Crear / editar',det:'Detalle / estadísticas',ov:'Overlay',sys:'Sistema'};
+// s: 'visto' = confirmado en recorrido | 'ruta' = existe en router, sin recorrer aún
+// gap: texto de lo que falta; oculta: no aparece en el menú; rol: requiere rol especial
+const N=(l,p,t,o={},c=[])=>({l,p,t,...o,c});
+const DATA=[
+ N('Header global',null,'mod',{s:'visto',img:['01-dashboard'],note:'Presente en todas las pantallas. De izquierda a derecha: toggle del sidebar, selector de proyecto, selector de apps ⠿, campana de notificaciones, avatar con nombre y email. Arriba de todo, un banner rojo global de alerta de integraciones.',ux:[['Entre apps','GDM tiene campana de notificaciones en el header; GC no (en GC las notificaciones viven dentro de Inbox).'],['Copy','El banner global usa usted ("Haga clic aquí") mientras el resto de la app tutea.']]},[
+   N('Banner de alerta de integraciones',null,'ov',{s:'visto',img:['01-dashboard'],note:'"Atención: La integración del segmento Growlat Data Marketing-MailUp ha detectado un fallo. Haga clic aquí para más detalles." + X. Fondo rojo a todo el ancho, sobre el header.',need:'trigger',gap:'No toqué "Haga clic aquí" ni la X: ¿a dónde lleva y si vuelve a aparecer al recargar?',ux:[['Patrones','Alerta de sistema a todo el ancho que empuja el layout; no está en BREW DS como componente.']]}),
+   N('Toggle del sidebar',null,'ov',{s:'visto',note:'Colapsa el menú lateral. Además hay un botón circular verde en el borde del sidebar que se superpone al título de algunas páginas (Canales, Integraciones).',ux:[['Patrones','Dos controles para colapsar el menú (ícono en el header y botón verde en el borde). El verde es del color de GC dentro de la plataforma violeta.']]}),
+   N('Selector de proyecto',null,'ov',{s:'visto',img:['02-header-selector-proyecto'],note:'Select con proyectos "(#id) Nombre", chip "Activo", "Ver todos los proyectos" y "Nuevo proyecto". Mismo patrón que GC.'},[
+     N('Ver todos los proyectos',null,'ov',{s:'ruta',need:'trigger',gap:'No lo abrí. En GC lleva a /tenants; acá no hay una ruta equivalente en el router: ¿abre un Dialog?'}),
+     N('Nuevo proyecto','/onboarding/new_project','form',{s:'ruta',need:'contexto',gap:'Al entrar desde la app la pantalla quedó en blanco (pestaña "Creación de proyecto"). ¿Se abre solo con carga directa?'})]),
+   N('Selector de apps ⠿',null,'ov',{s:'visto',img:['03-header-selector-apps'],note:'Popover "Canales": Email Marketing y WhatsApp & RRSS (íconos abrir y web) + "Administrar accesos a los canales".',ux:[['Arquitectura','Tercer significado de "Canales": acá son productos de Growlat; en el sidebar, apps de datos.'],['Entre apps','GC lista los mismos productos como "Email" y "Data Marketing": nombres distintos para lo mismo.']]}),
+   N('Notificaciones',null,'ov',{s:'visto',img:['04-header-notificaciones'],note:'Campana (aria "Abrir notificaciones") → popover "Notificaciones" con empty "No tienes notificaciones".'}),
+   N('Menú de usuario',null,'ov',{s:'visto',img:['05-header-menu-usuario'],note:'Preferencias, Centro de ayuda, Modo administrador, Cerrar Sesión.',ux:[['Entre apps','GC dice "Configuraciones" y "Cambiar a admin"; GDM dice "Preferencias" y "Modo administrador" para lo mismo.'],['Copy','"Cerrar Sesión" con mayúscula en la S.'],['Arquitectura','"Preferencias" del usuario se llama igual que "Preferencias" del proyecto en el sidebar.']]},[
+     N('Preferencias de usuario','/user/preferences/','vista',{s:'visto',img:['62-usuario-preferencias'],note:'Avatar grande + nombre en violeta. "Preferencias de Usuario" › "Tu perfil": Nombre, Email, Lenguaje (con bandera), Proyecto por defecto + Guardar. Layout de filas label/descripción a la izquierda y campos a la derecha.',need:'trigger',gap:'No guardé cambios.'}),
+     N('Centro de ayuda',null,'ov',{s:'ruta',need:'contexto',gap:'No lo abrí: ¿abre el help externo en otra pestaña?'}),
+     N('Modo administrador','/admin/dashboard/','sys',{s:'ruta',rol:1,need:'contexto',gap:'Acceso de administración interno. Fuera del alcance de este relevamiento.'}),
+     N('Cerrar sesión',null,'sys',{s:'visto'})])]),
+ N('Dashboard','/dashboard/','mod',{s:'visto',img:['01-dashboard','01b-dashboard-scroll'],note:'"¡Te damos la bienvenida a Growlat!" + subtítulo. 5 tarjetas de acción (Administra tus canales, Crea una nueva integración, Configura tu RFM, Invita miembros a tu equipo, Diseña una campaña) y "Otros accesos de interés" (Gestiona tus audiencias, Analiza tus reportes, ¿Necesitas ayuda?).',ux:[['Entre apps','Mismo patrón que Home de GC (tarjetas + otros accesos). GC tiene 6 tarjetas y GDM 5; en GC se llama "Home" y en GDM "Dashboard" aunque no muestra datos.']]}),
+ N('Reportes','/reports/sales','mod',{s:'visto',note:'Subnav: Ventas, RFM, Campañas, Comportamiento web, Productos y categorías. El ítem del menú lleva directo a Ventas.',ux:[['Patrones','Tres patrones de filtro de fecha en el mismo módulo: SelectButton de rangos sin botón (Ventas, Comportamiento web), DatePicker + Filtrar/Limpiar (Campañas) y DatePicker solo (Productos y categorías).'],['Copy','Mezcla tuteo ("Tus principales…") y voseo ("¿Cuándo vendés más?").']]},[
+   N('Ventas','/reports/sales','det',{s:'visto',perm:'v2.client.report.index',img:['06a-reportes-ventas','06b-reportes-ventas','06c-reportes-ventas','06d-reportes-ventas','06e-reportes-ventas','06f-reportes-ventas','06g-reportes-ventas'],note:'"Reporte de Ventas" + descripción + ícono de layout. Barra sticky: DatePicker + SelectButton 7 días / 1 mes / 3 meses / 1 año + "Solo incluye ventas facturadas". Secciones con eyebrow + pregunta + Insight Chip: RESUMEN DEL PERÍODO (4 KPI con sparkline y chip Atribución Growlat), Ventas totales por día, FLUJO DE VENTAS (transacciones por día de semana + mapa de calor hora × día), INFORMACIÓN SOBRE CLIENTES (tipos de compradores, distribución mensual por tipo, frecuencia de compra), CANALES DE VENTAS Y PAGOS (métodos de pago, canales de venta, top 10 categorías). Con "1 mes" (por defecto) este proyecto muestra "Sin datos en este período".',ux:[['Copy','El título "¿Cómo va el mes?" queda fijo aunque el rango sea 1 año.'],['Datos','"Tipos de compradores" y el Insight de clientes quedaron en skeleton.'],['Patrones','La barra sticky tapa el borde superior de las cards al scrollear.']]}),
+   N('RFM','/reports/rfm','det',{s:'visto',perm:'v2.client.report.index',img:['07a-reportes-rfm','07b-reportes-rfm'],note:'"Reporte RFM" + compartir + "Configurar RFM ↗" (lleva a Preferencias › RFM). Alert info con fecha de última actualización y totales. Grilla 3×4 de cards de segmento con borde de color (Campeones … Sin ventas): % + perfiles + ventas, con scroll dentro de la card. Donut + leyenda con scroll propio + "Descubre qué significa cada segmento ↗". Es la versión vigente, no la del rediseño RFM.',ux:[['Datos','"Sin ventas" representa el 98,83 % y el donut queda de un solo color: no se leen los demás segmentos.'],['Datos','El reporte dice "última actualización 25/11/2026" y Preferencias › RFM dice 28/04/2025.'],['Patrones','Grilla y leyenda con scroll interno dentro de una página que casi no scrollea.']]}),
+   N('Campañas','/reports/campaign','det',{s:'visto',perm:'v2.client.report.index',img:['08a-reportes-campanas','08b-reportes-campanas','08c-reportes-campanas','08d-reportes-campanas','08e-reportes-campanas','08f-reportes-campanas'],note:'"Reporte de campañas". Barra sticky: MultiSelect "Todas las campañas" + DatePicker + Filtrar + Limpiar + "Descargar reportes". Cards Alcance (Enviados, Entregados, Rebotes con tasas), Rendimiento (Aperturas, Clics, únicas, CTR/CTOR), Ingresos (Conversiones, Ingresos). Performance en el tiempo (7 series), Desglose por nodo (tabla con paginador), Enlaces del email (tabla de URLs + totales).',need:'trigger',gap:'No probé "Descargar reportes".',ux:[['Datos','Enviados 0 y Entregados 0 con 288 aperturas y 12 clics; en Desglose por nodo cada fila tiene 0 enviados y aperturas mayores a 0.'],['Entre apps','Mismas cards que el Rendimiento de campañas de GC: candidato a componente compartido.']]}),
+   N('Comportamiento web','/reports/web-behavior','det',{s:'visto',perm:'v2.client.report.index',note:'"Comportamiento Web" + compartir + layout. Tabs Personalizaciones / Navegación (sticky, sin ruta propia) y barra sticky de fechas.',ux:[['Arquitectura','Los tabs no tienen URL propia: no se puede compartir el link a Navegación.']]},[
+     N('Tab Personalizaciones',null,'det',{s:'visto',img:['09a-reportes-web-personalizaciones','09b-reportes-web-personalizaciones','09c-reportes-web-personalizaciones','09d-reportes-web-personalizaciones','09e-reportes-web-personalizaciones'],note:'RENDIMIENTO GENERAL "¿Cuánto alcanzan tus personalizaciones?" + Insight + Select Estado + Filtrar + Exportar. 6 KPI con comparación, gráfico de línea, TIPO DE PERSONALIZACIONES (donut por tipo + empty "Aún no hay datos para mostrarte"), DETALLE (tabla con Tag Borrador, Tipo con dot, Visitas, Clicks, Tasa + paginador "Mostrando 1-2 de 2 elementos").',ux:[['Datos','El Insight dice "Tus personalizaciones convirtieron igual que el período anterior" con KPI en −99 % y −100 %.'],['Datos','Personalizaciones en Borrador con 345 visitas.'],['Copy','"Clicks" (inglés) acá y "Clics" en Reportes › Campañas.']]}),
+     N('Tab Navegación',null,'det',{s:'visto',img:['10a-reportes-web-navegacion','10b-reportes-web-navegacion','10c-reportes-web-navegacion'],note:'JOURNEY DE TUS VISITANTES "¿En qué etapa del journey se encuentran tus visitantes?" + Insight. 5 cards oscuras de etapa (Visitantes totales, Orientación, Comparación, Evaluación, Decisión) con definición, Funnel de navegación (barras), VISITAS (totales y nuevas + Visitas en el tiempo).'})]),
+   N('Productos y categorías','/reports/products-categories','det',{s:'visto',perm:'v2.client.report.index',note:'"Reporte de productos y categorías" + compartir + DatePicker arriba a la derecha. Tabs Ventas / Navegación. Relacionado con MID-2259 (rediseño).',ux:[['Patrones','Títulos de card en violeta en lugar del estilo module/title del DS.']]},[
+     N('Tab Ventas',null,'det',{s:'visto',img:['11a-reportes-productos-ventas','11b-reportes-productos-ventas','11c-reportes-productos-ventas','11d-reportes-productos-ventas'],note:'Grilla 2 columnas: productos más / menos vendidos y categorías más / menos vendidas. Cada card: barras + Select de métrica "Ventas" + tabla Producto/Ventas con scroll interno.',ux:[['Datos','"Menos vendidos" muestra productos con 90–100 ventas: parece el segundo tramo del ranking, no los de menor venta.'],['Patrones','Etiquetas del eje X truncadas ("Lavavajil…").']]}),
+     N('Tab Navegación',null,'det',{s:'visto',img:['12a-reportes-productos-navegacion','12b-reportes-productos-navegacion'],note:'Productos y categorías más / menos visitados (barras + tabla).',ux:[['Copy','La tabla de productos visitados titula la columna "CATEGORÍA".'],['Copy','"Rendimiento de Productos más visitados" con P mayúscula y "Rendimiento de productos más vendidos" en minúscula.']]})])]),
+ N('Audiencia','/audience/segments','mod',{s:'visto',note:'Subnav: Perfiles, Segmentos dinámicos, Excluidos, Métricas de audiencia. El ítem del menú lleva directo a Segmentos dinámicos.',ux:[['Entre apps','En GDM la importación está en Preferencias; en GC, en Audiencias.'],['Entre apps','GC tiene "Segmentos estáticos" y "Contactos bloqueados" en el menú; GDM no muestra estáticos y llama "Excluidos" a los bloqueados.']]},[
+   N('Perfiles','/audience/profiles','vista',{s:'visto',perm:'v2.client.project.show.profiles',img:['15a-audiencia-perfiles','15b-audiencia-perfiles-tabla','15c-audiencia-perfiles-paginador'],note:'"Perfiles" + Exportar + "+ Nuevo Perfil". Donut "Calidad de los perfiles" (Buena / Regular / Mala) + línea "Usuarios totales ingresados por día" con DatePicker. Filtros: Buscar + toggle "Búsqueda exacta" (i) + Calidad + Filtrar / Limpiar. DataTable con checkbox: Nombre (email + nombre), Calidad del contacto (Tag), Ventas, Compras, Producto, "Columnas" y acción ↗. Paginador "Mostrando 1-20 de 492.611 elementos".',need:'trigger',gap:'No activé Exportar ni Nuevo Perfil, ni el selector de Columnas.',ux:[['Datos','El donut dice 492.699 perfiles y la tabla 492.611.']]},[
+     N('Detalle del perfil','/audience/profiles/:email','det',{s:'visto',perm:'v1.segment.profile',img:['16a-perfil-detalle','16b-perfil-detalle','16c-perfil-detalle','16d-perfil-detalle','16e-perfil-detalle'],note:'← "Detalle del perfil" + compartir + Editar. Card "Asistente Growlat IA". Información del perfil (lista larga con scroll interno: datos y campos custom), Estadísticas, Atribución Growlat, RFM, Propensión de compra (Tag + puntaje + Detalle), Actividad (timeline de compras + Cargar más), Suscripción a canales (Email, WhatsApp, SMS, Personalización Web con SelectButton Suscripto / Desuscripto), Carrito abandonado, Dispositivos detectados, gráfico de eventos, Actividad en campañas. La URL usa el email del contacto.',need:'trigger',gap:'No abrí Editar ni "Detalle" de Propensión, ni toqué la suscripción.',ux:[['Patrones','El SelectButton Suscripto / Desuscripto cambia la suscripción con un clic, sin confirmación.'],['Datos','Ventas Total $0 con una compra en Actividad (cancelada): no se explica qué cuenta.'],['Arquitectura','La URL expone el email del contacto (/audience/profiles/:email).'],['Entre apps','En GC el detalle de contacto es otra estructura (Profile Header Card + cards): candidatos a unificar.']]})]),
+   N('Segmentos dinámicos','/audience/segments','vista',{s:'visto',img:['13a-audiencia-segmentos','13b-audiencia-segmentos-tabla','13c-audiencia-segmentos-menu'],note:'Título "Segmentos" + "+ Nuevo Segmento". KPI TOTALES. Filtros: Buscar, Filtrar por canal, Filtrar por etiqueta + Filtrar / Limpiar. DataTable: Nombre + ID, Sincronizaciones, Etiquetas, Fecha de creación, ⋮ (Editar, Duplicar, Eliminar). Paginador.',ux:[['Copy','El subnav dice "Segmentos dinámicos" y el título "Segmentos".'],['Entre apps','En producción todavía no está la columna de semáforo de simulación (MID-2331).'],['Patrones','"Eliminar" del menú ⋮ no está en rojo; en Campañas › Flujos sí.']]},[
+     N('Librería de segmentos','/audience/segments/new/templates','vista',{s:'visto',perm:'v1.segment.library',img:['20a-segmentos-libreria','20b-segmentos-libreria'],note:'"Librería de segmentos" + Buscar. Lista de cards (Carro abandonado, No compradores e-commerce, Compradores e-commerce…) con descripción y "Más información". Paginador + selector de 10 por página.',need:'trigger',gap:'No usé ninguna plantilla.'}),
+     N('Nuevo segmento personalizado','/audience/segments/new/custom','form',{s:'visto',img:['21-segmento-nuevo-drawer-propiedades'],note:'Abre el editor con un Drawer encima titulado "Editar segmento" (Nombre, Etiquetas, Notas; Cancelar / Guardar). Es el mismo Drawer que "Propiedades".',ux:[['Copy','El Drawer de alta se titula "Editar segmento".']]}),
+     N('Editar segmento','/audience/segments/:segmentId/edit','form',{s:'visto',img:['14a-segmento-editar-condiciones','14b-segmento-editar-condiciones','14c-segmento-editar-condiciones','14d-segmento-dialog-cambios-sin-guardar'],note:'← nombre + compartir + "Tienes cambios sin guardar" + Vista previa (deshabilitado) + Propiedades + Guardar. Tabs Condiciones / Integraciones / Perfiles. Operador entre condiciones AND / OR. Bloques colapsables con toggle (Audiencia, Ventas, Carrito abandonado, Campañas…) con Condición #N, Nueva Subcondición, duplicar y eliminar. Panel derecho "Vista previa de alcance" (InlinePanel) + "Simular segmento". Al cambiar de tab aparece el Dialog "Tienes cambios sin guardar" (Continuar sin guardar / Guardar cambios).',need:'trigger',gap:'No recorrí los tabs Integraciones y Perfiles (el Dialog bloquea el cambio de tab) ni "Simular segmento".',ux:[['Datos','"Tienes cambios sin guardar" aparece apenas se abre el segmento, sin haber tocado nada (falso positivo).'],['Patrones','Un Dialog de confirmación para cambiar de tab dentro de la misma pantalla.']]})]),
+   N('Excluidos','/audience/excluded','vista',{s:'visto',perm:'v2.client.project.show.profiles',img:['17-audiencia-excluidos'],note:'"Lista de excluidos" + Exportar. KPI TOTALES. Filtros iguales a Perfiles. Tabla: Nombre, Calidad, Fecha de exclusión, Motivo ("Email inválido"), ↗.',ux:[['Copy','La pestaña del navegador dice "Perfiles".'],['Entre apps','En GC el equivalente se llama "Contactos bloqueados".']]}),
+   N('Métricas de audiencia','/audience/engagement','det',{s:'visto',img:['18a-audiencia-metricas','18b-audiencia-metricas'],note:'Título "Compromiso de la audiencia". Alert info. 3 cards "Contactos inactivos" (último mes, 3 meses, 6 meses) con Filtros, 4 mini-cards de fechas, torta y "Ver contactos inactivos". "Eliminaciones programadas" (tabla con Acciones).',need:'trigger',gap:'No abrí "Ver contactos inactivos" ni los Filtros de cada card. La tercera card quedó cargando.',ux:[['Copy','Tres nombres para la misma pantalla: "Métricas de audiencia" (menú), "Compromiso de la audiencia" (título) y "Engagement" (pestaña).']]}),
+   N('Segmentos estáticos','/audience/static-segments','vista',{s:'visto',oculta:1,img:['19-audiencia-segmentos-estaticos'],note:'La ruta existe pero no está en el menú y no renderiza contenido.',need:'contexto',gap:'¿Los segmentos estáticos siguen vigentes en GDM o es una ruta vieja?',ux:[['Arquitectura','Ruta huérfana que muestra una pantalla en blanco.']]})]),
+ N('Diseño','/design/templates','mod',{s:'visto',img:['22d-diseno-subnav-scroll'],note:'Subnav con encabezado "Diseña" y 4 grupos: Plantillas de correo, Plantillas de WhatsApp, Bloques, Configuraciones avanzadas.',ux:[['Patrones','El subnav no entra en pantalla (1356 × 586) y tiene scroll propio.'],['Copy','El encabezado del subnav dice "Diseña" y el menú "Diseño".']]},[
+   N('Plantillas de correo',null,'vista',{s:'visto',perm:'v2.client.template.index'},[
+     N('Listado','/design/templates','vista',{s:'visto',img:['22a-diseno-plantillas-grilla','22b-diseno-plantillas-hover','22c-diseno-plantillas-lista'],note:'"Plantillas" + "+ Nueva plantilla". Filtros: Buscar, Filtrar por etiqueta, Filtrar / Limpiar, "Mostrar filtros", Modo de visualización Grilla / Lista. Grilla de cards con miniatura y ⋮; al hover, "Abrir En Editor" y "Detalles de plantilla". Lista: Miniatura, ID, Nombre, Etiquetas, Acciones (ⓘ, ⋮) + "Mostrando 1-10 de 233 elementos".',need:'trigger',gap:'No abrí "Detalles de plantilla" ni el menú ⋮.',ux:[['Copy','"Abrir En Editor" con mayúsculas intermedias.'],['Patrones','"Mostrar filtros" aparece en Grilla y desaparece en Lista.']]},[
+       N('Editor de plantilla','/design/templates/:templateId','form',{s:'visto',perm:'v2.client.template.storeOrUpdate',img:['24-diseno-editor-plantilla'],note:'← nombre + compartir + íconos (IA, grilla, vista previa, descargar…) + Propiedades + Guardar. Editor de bloques embebido (Contenido / Filas / …, toggle desktop / mobile). Tarda unos 10 s en cargar.',need:'trigger',gap:'No edité ni guardé.',ux:[['Patrones','El subnav de Diseño sigue visible y le quita ancho al editor.']]})]),
+     N('Librería','/design/templates/library','vista',{s:'visto',img:['23-diseno-plantillas-libreria'],note:'"Librería de plantillas". Filtra por categoría. Tabla con botón "Usar" por fila.',ux:[['Copy','Título "Librería" y pestaña "Biblioteca de Plantillas".']]}),
+     N('Nueva plantilla',null,'form',{s:'ruta',need:'trigger',gap:'No la creé: crea una plantilla real.'})]),
+   N('Plantillas de WhatsApp',null,'vista',{s:'visto'},[
+     N('Listado','/design/whatsapp-templates','vista',{s:'visto',img:['25-diseno-whatsapp-plantillas'],note:'"Plantillas". Alert "No tienes ninguna credencial de Conversations creada. Crea una para continuar." + toast de error "Hubo un error al obtener datos con la credencial actual.". Filtros con íconos (Buscar, etiqueta, Credencial) + "+ Nueva plantilla" dentro de la barra. Tabla Nombre, Estado, Idiomas, Calidad, Creado el + empty "No hay coincidencias".',need:'datos',gap:'Este proyecto no tiene credencial de Conversations: no vi plantillas cargadas.',ux:[['Patrones','Alert y toast de error a la vez por el mismo motivo.'],['Copy','Usa "Conversations" (nombre del producto) como si fuera un concepto.'],['Entre apps','Son las mismas plantillas que Preferencias › Templates de GC: dos pantallas para el mismo objeto.']]}),
+     N('Nueva plantilla de WhatsApp','/design/whatsapp-templates/new','form',{s:'ruta',need:'datos',gap:'Requiere una credencial de Conversations.'}),
+     N('Editar plantilla de WhatsApp','/design/whatsapp-templates/:credentialId/:templateId','form',{s:'ruta'})]),
+   N('Bloques',null,'vista',{s:'visto'},[
+     N('Listado','/design/blocks','vista',{s:'visto',img:['26a-diseno-bloques'],note:'"Bloques" + "+ Nuevo bloque". Filtros por etiqueta y categoría + Grilla / Lista. Tabla Miniatura, ID, Nombre, Etiquetas, Acciones.'}),
+     N('Librería','/design/blocks/library','vista',{s:'visto',img:['26b-diseno-bloques-libreria'],note:'"Librería de bloques" con "Usar" por fila.'}),
+     N('Editar bloque','/design/blocks/:blockId','form',{s:'ruta',need:'trigger',gap:'No abrí ningún bloque.'})]),
+   N('Configuraciones avanzadas',null,'vista',{s:'visto'},[
+     N('Apariencia','/design/appearance','form',{s:'visto',img:['27-diseno-apariencia'],note:'"Apariencia" + Guardar. Tabs Textos / Botones / Moneda / Tipografía (SelectButton). Alert info. Colores, Tipografía, Relleno… + "Vista previa de escritorio".',ux:[['Copy','La vista previa usa texto de ejemplo en inglés ("Royal blue shirt…").'],['Copy','Usted en el alert ("sus plantillas").']]}),
+     N('Pie de página','/design/footer','form',{s:'visto',img:['28-diseno-pie-de-pagina'],note:'"Pie de página" + Guardar. Textarea del pie + nota + vista previa del footer.',ux:[['Copy','El texto por defecto no tiene tildes ("estas registrado en nuestra pagina").']]}),
+     N('Desuscripciones','/design/unsubscriptions','form',{s:'visto',img:['29-diseno-desuscripciones'],note:'"Desuscripciones" + Guardar. Logo (Seleccionar) + Vista previa de la página de confirmación + "Vista completa".',ux:[['Copy','El input de archivo muestra "No file chosen" del navegador en inglés.'],['Copy','La pestaña dice "Página de desuscripción".']]})])]),
+ N('Contenido','/content/collections','mod',{s:'visto',note:'Subnav: Colecciones, Productos.'},[
+   N('Colecciones','/content/collections','vista',{s:'visto',perm:'v2.client.project.content.index',img:['30-contenido-colecciones'],note:'"Colecciones" + "+ Nueva colección". Alert info. KPI TOTALES. Buscar + Filtrar por etiqueta (filtra en vivo, sin botón). Tabla Nombre + ID, Etiquetas, Fecha de creación, ⋮. Paginador "1 a 20 de 114 resultados" + selector por página.',ux:[['Patrones','Tercer formato de paginador ("1 a 20 de 114 resultados"); en Diseño dice "Mostrando 1-10 de 233 elementos".']]},[
+     N('Detalle de colección','/content/collection/:id','det',{s:'visto',img:['33-contenido-coleccion-detalle'],note:'← nombre + Editar. KPI TOTALES "–". Buscar. Empty "No hay coincidencias".'}),
+     N('Editar colección','/content/collection/:id/edit','form',{s:'visto',img:['34-contenido-coleccion-editar'],note:'← nombre + compartir + Propiedades + Guardar. Alert "PRO Tip". Bloque "Productos" con el mismo constructor de condiciones que Segmentos + "Vista previa".',need:'trigger',gap:'No guardé.',ux:[['Copy','Usted en el PRO Tip ("Filtre su contenido según sus preferencias").'],['Patrones','Reusa el constructor de condiciones de Segmentos: buen candidato a componente documentado.']]}),
+     N('Nueva colección','/content/collection/new','form',{s:'ruta',need:'trigger',gap:'No la creé.'})]),
+   N('Productos','/content/all','vista',{s:'visto',perm:'v2.client.project.content.index',img:['31a-contenido-productos','31b-contenido-productos-grilla'],note:'Título "Contenido". Alert con la fecha de última actualización del catálogo. KPI TOTALES. Buscar (Nombre, SKU…) + Filtrar por colección. Grilla de product cards: imagen, chip "No Disponible", nombre, precio tachado + precio + % OFF, SKU, Stock / "Sin Stock", ↗. Paginador de 100 por página.',ux:[['Copy','El subnav dice "Productos" y el título "Contenido".'],['Datos','La última actualización del catálogo es del 29/04/2025: más de un año sin sincronizar y sin alerta de error.']]}),
+   N('Librería de contenido','/content/library','vista',{s:'visto',oculta:1,img:['32-contenido-libreria'],note:'← "Librería de contenido" + Buscar. Cards con claves de traducción crudas: "audience.segments.templates.Campaña semanal con productos personalizados (crosselling)" y su "…description".',need:'contexto',gap:'¿Esta librería sigue en uso? No tiene entrada en el menú.',ux:[['Copy','Claves de traducción visibles al usuario en títulos y descripciones.'],['Arquitectura','Muestra las mismas plantillas que Campañas › Flujos › Librería, donde sí están traducidas.']]})]),
+ N('Campañas','/campaigns/menu','mod',{s:'visto',img:['35-campanas-selector-tipo'],note:'El menú lleva a "Selecciona que tipo de campaña quieres configurar": 3 Option Cards con ilustración y chips de canal: Campañas manuales (WhatsApp, Email), Campañas por flujos (WhatsApp, Email, Webhook), Personalizaciones Web (Sitio web) + "Comenzar". Subnav: Manuales, Flujos (Listado, Librería, Desde cero), Personalizaciones (Listado, Librería, Nueva).',ux:[['Copy','"Selecciona que tipo" sin tilde en "qué".'],['Entre apps','GC llama "automáticas" a lo que GDM llama "por flujos".'],['Copy','Tres registros en el módulo: tuteo (selector), voseo (personalizaciones) y "workflows" en inglés (alerta del builder).']]},[
+   N('Manuales',null,'vista',{s:'visto'},[
+     N('Listado','/campaigns/manual/','vista',{s:'visto',img:['36a-campanas-manuales','36b-campanas-manuales-nueva-menu'],note:'"Campañas Manuales" + "Nueva campaña ▾" (menú: "Campaña de Email"). KPI TOTAL. Buscar + Estado + Filtrar / Limpiar. Tabla: Nombre + ID, Segmentos incluidos (Tag verde), Segmentos excluidos (Tag rojo), Canal, Estado, Rendimiento (perfiles alcanzados, conversiones, ingresos) con scroll horizontal. Relacionado con MID-2395.',ux:[['Datos','La campaña "Test" muestra el segmento incluido como "undefined - -".'],['Patrones','Tags verde y rojo para incluidos / excluidos: el rojo comunica error, no exclusión.']]},[
+       N('Detalle de campaña','/campaigns/manual/:id','det',{s:'visto',img:['37a-campana-manual-detalle','37b-campana-manual-detalle','37c-campana-manual-detalle'],note:'← nombre + compartir + estado. SelectButton Detalle / Estadísticas. "Esta campaña ya fue enviada, por eso no se puede editar." Cards Datos, Mensaje (Template, Remitente, Responder a, Asunto, Preheader, GA configurado), Audiencia (segmentos con chip #id y Tag Dinámico), Envío.'}),
+       N('Estadísticas de campaña',null,'det',{s:'visto',img:['38a-campana-manual-estadisticas','38b-campana-manual-estadisticas','38c-campana-manual-estadisticas'],note:'Tab dentro del detalle (sin ruta propia). DatePicker + Filtrar + las mismas cards que Reportes › Campañas.',ux:[['Datos','El rango por defecto (último mes) deja Enviados 0 con 147 aperturas, e Ingresos $0 cuando el listado dice $1.092.198: el rango no se adapta a la fecha de envío.']]}),
+       N('Nueva campaña de email','/campaigns/manual/new','form',{s:'ruta',need:'trigger',gap:'No la creé. Es el wizard de 4 pasos (MID-2120) que conviene comparar con el de GC.'}),
+       N('Librería manual','/campaigns/manual/library','vista',{s:'ruta',oculta:1})])]),
+   N('Flujos',null,'vista',{s:'visto'},[
+     N('Listado','/campaigns/','vista',{s:'visto',img:['39a-campanas-flujos','39b-campanas-flujos-scroll','39c-campanas-flujos-menu'],note:'Título "Campañas" + "+ Nueva campaña". KPI TOTAL + ACTIVAS. Buscar + Estado + Filtrar / Limpiar. Tabla: Nombre + ID (+ ícono de canal), Estado (Tag Borrador), Frecuencia (Tag Diariamente), Rendimiento, ⋮ (Ver, Editar, Duplicar, Archivar, Eliminar en rojo).',ux:[['Copy','El título genérico "Campañas" no dice que es el listado de flujos.']]},[
+       N('Builder · modo visualización','/campaigns/:id','form',{s:'visto',img:['41a-flujo-builder-vista'],note:'?mode=view. ← nombre + compartir + chip "Modo visualización" + chip "En borrador" + "Editar ▾" (split). Alert "Nuevo modelo de atribución 🚀". Canvas con nodos (Email con De, Responder a, Asunto, Preheader y "Conversiones encendidas"; Espera…).'}),
+       N('Builder · modo edición',null,'form',{s:'visto',img:['41b-flujo-builder-edicion'],note:'?mode=edit. Chip "Modo edición" + "Guardar borrador" + "Guardar y publicar ▾". Panel derecho de nodos: Entradas (Segmento, Inyectar, Personalización) con nota de uso, Controles (Condición, Split…).',need:'trigger',gap:'No guardé ni publiqué. No abrí la configuración de cada nodo.',ux:[['Patrones','El clic principal de "Editar" cambia de modo sin confirmación.'],['Entre apps','Mismo concepto de builder que Automáticas y Diálogos en GC.']]}),
+       N('Estadísticas del flujo','/campaigns/:id/stats','det',{s:'visto',img:['42-flujo-estadisticas'],note:'← "Estadísticas de [nombre]" + DatePicker + Filtrar + mismas cards que Reportes › Campañas.'})]),
+     N('Librería','/campaigns/library','vista',{s:'visto',img:['40-campanas-flujos-libreria'],note:'"Librería de campañas" + Buscar. Cards con descripción y "Más información".'}),
+     N('Desde cero','/campaigns/new','form',{s:'ruta',need:'trigger',gap:'No lo abrí: puede crear un borrador real.'})]),
+   N('Personalizaciones',null,'vista',{s:'visto'},[
+     N('Listado','/campaigns/personalizations','vista',{s:'visto',img:['43-personalizaciones-listado'],note:'"Personalizaciones" + "+ Nueva personalización". KPI TOTALES / ACTIVAS. Filtros. Tabla Nombre + ID, Estado, Tipo (dot + Popup), Visualizaciones, Clicks, ⋮.',ux:[['Patrones','"+ Nueva personalización" usa un violeta más oscuro que el resto de los primarios.']]},[
+       N('Editar personalización','/campaigns/personalizations/:id','form',{s:'visto',img:['45a-personalizacion-editar','45b-personalizacion-editar'],note:'← nombre + compartir + Tag Borrador + Vista previa + "Editar contenido" + Guardar + "Publicar". SelectButton Visualización / Estadísticas. Alert. Cards: Visualización (Nombre), ¿Cuándo mostrarla? (Disparador, Frecuencia, Fechas y Horarios de publicación con toggle "Siempre"), ¿Dónde mostraría?, Mostrar según tipo de página…',need:'trigger',gap:'No guardé ni publiqué; no abrí "Editar contenido".',ux:[['Patrones','El botón "Publicar" es verde en una plataforma violeta.'],['Copy','Voseo ("Configurá… Podés…") y "¿Dónde mostraría?" (falta "la").']]}),
+       N('Editar contenido','/campaigns/personalizations/:id/custom','form',{s:'ruta'}),
+       N('Variante','/campaigns/personalizations/:id/:variantId','form',{s:'ruta'})]),
+     N('Librería','/campaigns/personalizations/library','vista',{s:'visto',img:['44-personalizaciones-libreria'],note:'"Librería de personalizaciones" + Buscar. Grilla de cards con título violeta, preview y "Usar plantilla".'}),
+     N('Nueva','/campaigns/personalizations/new','form',{s:'ruta',need:'trigger',gap:'No la creé.'})]),
+   N('Tráfico','/campaigns/monitoring/traffic','vista',{s:'visto',oculta:1,img:['46-campanas-trafico'],note:'Fuera del menú. "Tráfico". Tabla Nombre + ID, Perfiles corriendo, Perfiles próximos a ejecutar, Ejecutando simultáneamente (columnas vacías). Paginador "Mostrar 20 registros por página".',need:'contexto',gap:'¿Para quién es esta pantalla y desde dónde se entra?',ux:[['Patrones','Otro paginador y tipografía de filas más grande que el resto de las tablas.']]})]),
+ N('Preferencias','/project/preferences/general','mod',{s:'visto',note:'Subnav: Ajustes, Equipo, Funciones, RFM, Personalizaciones, Importar, Campos Dinámicos, Tokens, Master Profile, Notificaciones. Patrón propio: título grande + subtítulo "Administra…" + acción arriba a la derecha, y filas label + descripción / control.',ux:[['Entre apps','Mismo módulo que Preferencias de GC con otro layout de página y otro set de secciones.'],['Patrones','El subnav tiene scroll propio.']]},[
+   N('Ajustes','/project/preferences/general','form',{s:'visto',perm:'v2.client.project.update',img:['47a-preferencias-ajustes','47b-preferencias-ajustes'],note:'"Ajustes Generales" + Guardar. Datos (ID, Nombre, URL), Configuración (Industria, País, Zona horaria, Moneda, Lenguaje), Fuentes (carrito abandonado).',ux:[['Copy','Tres nombres: "Ajustes" (menú), "Ajustes Generales" (título) y "Preferencias de Proyecto" (pestaña).']]}),
+   N('Equipo','/project/preferences/team','vista',{s:'visto',perm:'v2.client.project.invitations',img:['48-preferencias-equipo'],note:'"Equipo" + "+ Agregar miembro". "Miembros activos (16)" en cards con avatar, nombre, email, Select de rol inline y ⋮. Relacionado con CON-1864.',need:'trigger',gap:'No agregué miembros ni cambié roles.',ux:[['Patrones','El rol se cambia desde el Select de la lista, sin confirmación.'],['Entre apps','En GC, Equipo es una tabla con Tag de rol.']]}),
+   N('Funciones','/project/preferences/functions','form',{s:'visto',perm:'v2.client.project.change.active.console',img:['49-preferencias-funciones'],note:'"Funciones". Sincronizaciones: Integraciones y Segmentos con SelectButton Activado / Desactivado ("Al desactivarla, se apagarán todas…"). Datos…',ux:[['Patrones','Interruptores masivos de alto impacto sin confirmación visible.']]}),
+   N('RFM','/project/preferences/rfm','form',{s:'visto',perm:'v2.client.project.update',img:['50a-preferencias-rfm','50b-preferencias-rfm'],note:'"Configuración RFM" + Guardar. Alert con fecha de última actualización. Grilla editable Puntaje × Recencia / Frecuencia / Valor monetario. Alert warning "tardarán 24 horas". Glosario.',ux:[['Datos','Última actualización 28/04/2025 acá y 25/11/2026 en el Reporte RFM.']]}),
+   N('Personalizaciones','/project/preferences/personalizations','form',{s:'visto',perm:'v2.client.project.update',img:['51-preferencias-personalizaciones'],note:'"Personalizaciones" + Guardar. Modo producción (SelectButton), Modo navegador local y Modo Depurador ("Activar"), Página de inicio…',ux:[['Patrones','"Activar" de Modo navegador local se ve deshabilitado sin explicar por qué.']]}),
+   N('Importar','/project/preferences/imports','vista',{s:'visto',perm:'v2.client.project.update',img:['52a-preferencias-importar'],note:'"Importar" + subtítulo + "Nueva importación". Tabs Activas / Archivadas. Tabla: Nombre, Estado, Colección, Tipo, Método, Tamaño, Registros (Válidos / Inválidos / Advertencias), Fecha de subida, ⋮.'},[
+     N('Nueva importación','/project/preferences/imports/new','form',{s:'visto',img:['52b-preferencias-importar-nueva'],note:'← "Nueva importación". Steps 1 ORIGEN · 2 CONFIGURACIÓN · 3 MAPEO · 4 CONFIRMAR. "Origen de los datos" + 2 Option Cards (Subir archivo, Cargar desde una URL) + Continuar.',need:'trigger',gap:'No avancé del paso 1.',ux:[['Entre apps','Es el wizard nuevo (MID-2154) ya en producción; GC sigue con el de 3 pasos "1/3" (CON-1847).'],['Copy','Voseo ("Elegí…", "Subís…").']]})]),
+   N('Campos Dinámicos','/project/preferences/fields','vista',{s:'visto',perm:'v2.client.project.update',img:['53-preferencias-campos'],note:'"Campos Dinámicos" + "+ Agregar campo". Tabla: Campo (key), Nombre, Tipo, Campo agrupado (Tag "Sí"), Acciones (editar, reprocesar, eliminar).'}),
+   N('Tokens','/project/preferences/tokens','vista',{s:'visto',perm:'v2.client.project.update',img:['54-preferencias-tokens'],note:'"Tokens" + "+ Crear Token". "Listado de Tokens" + texto del header + X-Tenant con copiar. Empty "Todavía no has agregado ningún token".',ux:[['Copy','Usted ("Debe establecer…") y tuteo ("no has agregado") en la misma card.'],['Entre apps','Mismo contenido que Tokens en GC con otro layout.']]}),
+   N('Master Profile','/project/preferences/master-profile','vista',{s:'visto',perm:'v2.client.project.update',img:['55-preferencias-master-profile'],note:'"Master Profile" (pestaña "Perfil Maestro") + Editar + Reprocesar. Alert. Tabla Prioridad / Fuente.',need:'trigger',gap:'No toqué Editar ni Reprocesar.',ux:[['Datos','Prioridades 1, 2 y 4 (salta el 3).'],['Copy','Fuentes con nombre técnico en minúscula (system-custom-import, vtex, mailup).']]}),
+   N('Notificaciones','/project/preferences/notifications','form',{s:'visto',perm:'v2.client.project.update',img:['56-preferencias-notificaciones'],note:'"Notificaciones" (sin subtítulo ni acción). Cards con toggle (Integraciones caídas, Integraciones de segmentos caídas…) + "Notificar a" + email personalizado + Guardar por card.',ux:[['Patrones','Un Guardar por card, como en GC; el resto de Preferencias tiene un Guardar global.']]})]),
+ N('Canales','/project/channels/','mod',{s:'visto',perm:'v2.client.channels.show',img:['57a-canales-todos','57b-canales-todos-scroll'],note:'"Canales". Tabs Todos / Instalado (3). Grilla de cards con logo: BigCommerce, Facebook Ads (Beta), Facebook Leads (Beta), Fenicio, FTP, Google Ads (Beta), Growlat Conversations, Growlat Data Marketing, HubSpot, Janis, Luna, Magento… con "+ Instalar" o "Configurar".',need:'trigger',gap:'No instalé ningún canal.',ux:[['Arquitectura','Igual que en GC: "Canales" lista integraciones de datos, no canales de mensajería.'],['Arquitectura','Growlat Conversations y Growlat Data Marketing aparecen como "canales" del propio producto.'],['Patrones','El botón de colapsar el sidebar se superpone al título de la página.']]},[
+   N('Instalados',null,'vista',{s:'visto',img:['61a-canales-instalados'],note:'Growlat Data Marketing, MailUp y Vtex con "Configurar".'}),
+   N('Credenciales del canal','/project/channels/:channelId','det',{s:'visto',perm:'v2.client.project_connection.index',img:['61b-canal-credenciales'],note:'← "Credenciales de MailUp" + "+ Nueva credencial". Cards con nombre, uso ("Sin utilizar", "Usada en 4 integraciones") y ⚙.',need:'trigger',gap:'No abrí ⚙ ni creé credenciales.',ux:[['Copy','Credencial con nombre por defecto "Untitled" (inglés).']]})]),
+ N('Integraciones','/project/integrations/','mod',{s:'visto',perm:'v2.client.project_connection.index',img:['58a-integraciones','58b-integraciones-menu'],note:'"Integraciones" + "+ Nueva integración". Tabs Todas / Activas / Inactivas. KPI Total de conexiones, Servicios activos. Cards "Origen → Destino" con Tags (Inactivas, Error, Automático) y ⋮ (Editar, Detalles, Mover, Activar, Eliminar).',ux:[['Entre apps','Mismo componente que en GC; GC usa SelectButton para Todas / Activas / Inactivas y GDM usa Tabs.'],['Patrones','El clic en la card abre el wizard de edición, no el detalle.']]},[
+   N('Editar integración','/project/integrations/wizard/:integrationId','form',{s:'visto',img:['59a-integracion-wizard-cargando','59b-integracion-wizard'],note:'← "Editando integración" + compartir + Guardar. Alert "Estamos cargando sus datos…". Card-paso oscura "1. Origen" (canal + credencial) → "2. Destino"… Mismo wizard que GC.',need:'trigger',gap:'No guardé.',ux:[['Copy','Usted ("sus datos", "Puede administrar todas sus credenciales").']]}),
+   N('Detalle de integración','/project/integrations/:integrationId','det',{s:'visto',img:['60a-integracion-detalle','60b-integracion-detalle'],note:'← "Detalles de la integración (#id)" + Editar integración. Servicios (Clientes, Órdenes, Newsletter, Productos, Carritos) con Tag Error. Por servicio: Sincronizar / Ejecutar ahora + Errores (consola con JSON crudo de la API) + Sincronizaciones (tabla).',need:'trigger',gap:'No toqué Sincronizar ni Ejecutar ahora.',ux:[['Datos','Errores técnicos crudos (OAuth, JSON) para el usuario final.'],['Copy','Tag "FAILURE" en inglés y texto que desborda las celdas de la tabla de sincronizaciones.']]}),
+   N('Nueva integración','/project/integrations/wizard','form',{s:'ruta',need:'trigger',gap:'No la creé.'})]),
+ N('Acceso y onboarding','/login','mod',{s:'ruta',note:'Layout sin sidebar.'},[
+   N('Login','/login','form',{s:'ruta'}),
+   N('Registro','/register','form',{s:'ruta'}),
+   N('Recuperar contraseña','/forgot','form',{s:'ruta'}),
+   N('Nueva contraseña','/reset','form',{s:'ruta'}),
+   N('Validar token','/validate_token','sys',{s:'ruta'}),
+   N('Autologin','/autologin','sys',{s:'ruta'}),
+   N('Onboarding · perfil','/onboarding/profile','form',{s:'ruta'}),
+   N('Invitaciones','/invitations','vista',{s:'visto',img:['63-invitaciones'],note:'Layout sin sidebar y pantalla vacía.',ux:[['Patrones','Sin empty state cuando no hay invitaciones.']]}),
+   N('Credencial conectada','/credential-success','sys',{s:'ruta'})]),
+ N('Estados del sistema',null,'sys',{s:'visto'},[
+   N('Acceso denegado','/denied','sys',{s:'ruta',need:'contexto',gap:'Quedó en blanco al entrar desde la app.',ux:[['Copy','La pestaña muestra la clave cruda "commons.views.denied_access".']]}),
+   N('Proyecto bloqueado','/blocked','sys',{s:'ruta',need:'contexto',gap:'Quedó en blanco al entrar desde la app.',ux:[['Copy','La pestaña muestra la clave cruda "commons.views.blocked_project".']]}),
+   N('Proyecto dado de baja','/shutdown','sys',{s:'ruta'}),
+   N('Mantenimiento','/maintenance','sys',{s:'ruta',note:'Pestaña "Servicio en mantenimiento · Growlat" (MID-2205).',need:'contexto',gap:'Quedó en blanco al entrar desde la app.'}),
+   N('404 · No encontrado','/:notFound','sys',{s:'visto',img:['64-sistema-404'],note:'Pestaña "Página no encontrada" con el contenido en blanco dentro del layout.',ux:[['Patrones','No hay pantalla de 404 visible: el usuario ve el layout vacío.']]})])
+];
+const FINDINGS=[
+ {cat:'Arquitectura',t:'Cuatro nombres para el producto',d:'La app se presenta como "Growlat Data Marketing" (pestaña), "Data Marketing Hub IA" (logo), "Growlat App" (BREW DS) y "GDM" (equipo). En Canales aparece además "Growlat Data Marketing" como un canal instalable.'},
+ {cat:'Arquitectura',t:'"Canales" con tres significados, igual que en GC',d:'Sidebar › Canales = apps de datos (Vtex, MailUp, BigCommerce…); selector ⠿ › Canales = productos de Growlat (Email Marketing, WhatsApp & RRSS); y los canales de envío (Email, WhatsApp, SMS) aparecen como chips en campañas y suscripciones.'},
+ {cat:'Arquitectura',t:'Pantallas con tres nombres',d:'Métricas de audiencia / Compromiso de la audiencia / Engagement; Ajustes / Ajustes Generales / Preferencias de Proyecto; Excluidos / Lista de excluidos / Perfiles; Productos / Contenido.'},
+ {cat:'Arquitectura',t:'Rutas huérfanas o en blanco',d:'/audience/static-segments, /invitations y el 404 muestran el layout vacío; /content/library y /campaigns/monitoring/traffic no tienen entrada en el menú; /denied, /blocked y /maintenance no renderizan al entrar desde la app.'},
+ {cat:'Copy',t:'Claves de traducción visibles',d:'Contenido › Librería muestra títulos como "audience.segments.templates.Campaña semanal…" y las pestañas de /denied y /blocked dicen "commons.views.denied_access" y "commons.views.blocked_project".'},
+ {cat:'Copy',t:'Tres tratamientos mezclados',d:'Tuteo (mayoría), voseo ("¿Cuándo vendés más?", "Configurá… Podés…", "Elegí…") y usted (banner global, PRO Tip de Colecciones, Tokens, wizard de integraciones, Apariencia).'},
+ {cat:'Copy',t:'Inglés y typos',d:'"Clicks", "workflows", "FAILURE", "Untitled", "No file chosen", texto de ejemplo "Royal blue shirt…"; "Selecciona que tipo", "¿Dónde mostraría?", "Abrir En Editor", "Cerrar Sesión", pie de página sin tildes.'},
+ {cat:'Patrones',t:'Filtros de fecha en tres variantes dentro de Reportes',d:'SelectButton de rangos sin botón (Ventas, Comportamiento web), DatePicker + Filtrar / Limpiar (Campañas) y DatePicker solo (Productos y categorías).'},
+ {cat:'Patrones',t:'Tres paginadores',d:'"Mostrando 1-10 de 233 elementos" (Diseño, Perfiles), "1 a 20 de 114 resultados" + selector (Contenido) y "Mostrar 20 registros por página" (Tráfico).'},
+ {cat:'Patrones',t:'Primarios de distintos colores',d:'"+ Nueva personalización", "Nueva importación" y "+ Nueva integración" usan un violeta más oscuro; "Publicar" de Personalizaciones es verde; el botón de colapsar el sidebar es verde.'},
+ {cat:'Patrones',t:'Cambios de alto impacto sin confirmación',d:'Rol de un miembro (Select inline en Equipo), suscripción de un perfil (SelectButton Suscripto / Desuscripto), interruptores de sincronización (Funciones) y cambio a modo edición de un flujo.'},
+ {cat:'Patrones',t:'Falso "cambios sin guardar"',d:'El editor de segmentos muestra "Tienes cambios sin guardar" al abrir y pide confirmar con un Dialog para cambiar de tab, aunque no se tocó nada.'},
+ {cat:'Datos',t:'Métricas que no cuadran',d:'Reporte de campañas: 0 enviados con 288 aperturas. Perfiles: 492.699 en el donut y 492.611 en la tabla. Comportamiento web: Insight "igual que el período anterior" con KPI en −99 %. Estadísticas de campaña: Ingresos $0 contra $1.092.198 en el listado.'},
+ {cat:'Datos',t:'Fechas de actualización contradictorias',d:'RFM: 25/11/2026 en el reporte y 28/04/2025 en Preferencias. Catálogo de productos actualizado por última vez el 29/04/2025 sin aviso de error.'},
+ {cat:'Datos',t:'Bugs visibles',d:'Campaña manual con segmento "undefined - -"; Tipos de compradores e Insight de clientes en skeleton; tercera card de Métricas de audiencia cargando; texto que desborda en Sincronizaciones.'},
+ {cat:'Entre apps',t:'Wizard de importación: GDM ya tiene el nuevo',d:'GDM: 4 pasos con Steps (Origen, Configuración, Mapeo, Confirmar) en Preferencias › Importar. GC: 3 pasos con contador "1/3" en Audiencias (CON-1847 pendiente).'},
+ {cat:'Entre apps',t:'Mismo módulo, distinto layout',d:'Preferencias (filas label/control vs páginas con cards), Equipo (cards con Select de rol vs tabla con Tag), Tokens (mismo contenido, otro layout), Detalle de contacto/perfil (estructuras distintas).'},
+ {cat:'Entre apps',t:'Mismos componentes compartidos',d:'Header (selector de proyecto, selector ⠿, menú de usuario), Home/Dashboard con tarjetas, Integraciones (cards Origen → Destino, wizard, detalle con consola de errores), Canales (grilla de apps), Option Cards de tipo de campaña y cards de Rendimiento de campaña: buenos candidatos a documentar una sola vez en BREW DS.'},
+ {cat:'Entre apps',t:'Vocabulario distinto para lo mismo',d:'Automáticas (GC) / Flujos (GDM); Contactos bloqueados / Excluidos; Configuraciones / Preferencias (menú de usuario); Cambiar a admin / Modo administrador; Home / Dashboard.'},
+ {cat:'Entre apps',t:'Plantillas de WhatsApp en dos lugares',d:'GDM › Diseño › Plantillas de WhatsApp depende de una credencial de Conversations; GC › Preferencias › Templates administra las mismas plantillas.'}
+];
+
+// ---------- render ----------
+let uid=0; const byId={}; const flat=[];
+function walk(ns,parent,depth){ns.forEach(n=>{n.id='n'+(uid++);n.parent=parent;n.depth=depth;byId[n.id]=n;flat.push(n);walk(n.c,n,depth+1)})}
+walk(DATA,null,0);
+// ---------- capturas subidas por vos (db + assets) ----------
+const UPL={};
+// ---------- observaciones de UX por nodo: key -> [[categoría, texto]] ----------
+const UXO={};
+
+const nkey=n=>{const t=[];let p=n;while(p){t.unshift(p.l);p=p.parent}return t.join(' › ')};
+const hid=s=>{let a=5381,b=52711;for(const ch of s){const c=ch.codePointAt(0);a=((a*33)^c)>>>0;b=((b*31)+c)>>>0}return 'k'+a.toString(36)+b.toString(36)};
+const UP={};let DB=null,AS=null,upState='loading';const DRAFT={};const busy=new Set();
+const uimgs=n=>n.uimg||[];
+const hiddenOf=n=>{const u=UP[nkey(n)];return (u&&u.ocultas)||[]};
+function shotsOf(n){const h=hiddenOf(n);
+  const all=uimgs(n).map(id=>({k:'u:'+id,src:'img/u-'+id+'.jpg',cap:'Subida por vos · analizada',mine:1}))
+   .concat((n.pimg||[]).concat(n.img||[]).filter(k=>IMGS[k]).map(k=>({k,src:IMGS[k],cap:'Producción · '+k+'.jpg'})));
+  return {vis:all.filter(s=>!h.includes(s.k)),hid:all.filter(s=>h.includes(s.k))}}
+const hasCap=n=>shotsOf(n).vis.length>0;
+const upOf=n=>UP[nkey(n)];
+const pendingUp=n=>{const u=upOf(n);return !!(u&&u.assets&&u.assets.some(id=>!uimgs(n).includes(id))&&u.estado!=='analizada')};
+function upTag(n){if(pendingUp(n))return '<span class="tag upl">Captura por analizar</span>';if(!hasCap(n))return '<span class="tag nocap">Sin captura</span>';return ''}
+const PROD={};
+function applyProd(ns,parentLabel){ns.forEach(n=>{const key=(n.l==='Estadísticas'||n.l==='Performance'||((n.l==='Rendimiento'||n.l==='Notificaciones')&&parentLabel!=='Inbox'))?null:n.l;const o=key&&PROD[key];if(o&&(n.l!=='Canales'||!n.parent)){if(o.pimg)n.pimg=o.pimg;if(o.pnote)n.pnote=o.pnote;if(o.s)n.s=o.s;if('gap' in o){if(o.gap===null){delete n.gap;n.resolved=1}else n.gap=o.gap}if(o.need)n.need=o.need}applyProd(n.c,n.l)})}
+
+
+const PRODP={};
+function applyProdP(ns){ns.forEach(n=>{const o=n.p&&PRODP[n.p];if(o){Object.assign(n,o)}applyProdP(n.c)})}
+applyProd(DATA,null);applyProdP(DATA);
+flat.forEach(n=>{const o=UPL[nkey(n)];if(o)Object.assign(n,o);const u=UXO[nkey(n)];if(u)n.ux=u});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chev='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+function li(n){
+  const tags=[];
+  tags.push(n.s==='visto'?'<span class="tag visto">Visto</span>':'<span class="tag ruta">Solo ruta</span>');
+  if(n.gap)tags.push(`<span class="tag ${NEED[n.need||'contexto'][1]}">${NEED[n.need||'contexto'][0]}</span>`);
+  if(n.oculta)tags.push('<span class="tag oculta">Fuera del menú</span>');
+  if(n.rol)tags.push('<span class="tag rol">Rol especial</span>');
+  if(n.pimg)tags.push('<span class="tag rol">Prod</span>');
+  if(n.resolved)tags.push('<span class="tag visto">Resuelto en prod</span>');
+  if(n.ux)tags.push(`<span class="tag ux">${n.ux.length} obs. UX</span>`);
+  if(n.img)tags.push(`<span class="tag cam">${n.img.length} ${n.img.length>1?'capturas':'captura'}</span>`);
+  tags.push(`<span class="uptag" data-u="${n.id}">${upTag(n)}</span>`);
+  return `<li id="li-${n.id}" class="lvl${n.depth} ${n.depth>=1&&n.c.length?'collapsed':''}"><div class="node-row" tabindex="0" role="treeitem" aria-expanded="${n.c.length?(n.depth<1):''}" data-id="${n.id}">
+   <span class="tog">${n.c.length?chev:''}</span><span class="dot" style="background:${TYPE_COLOR[n.t]}"></span>
+   <span class="lbl">${esc(n.l)}</span>${n.p?`<span class="path">${esc(n.p)}</span>`:''}${tags.join('')}</div>
+   ${n.c.length?`<ul class="t">${n.c.map(li).join('')}</ul>`:''}</li>`;
+}
+document.getElementById('tree').innerHTML=`<ul class="t root" role="tree">${DATA.map(li).join('')}</ul>`;
+
+// stats
+const screens=flat.filter(n=>n.p);
+const st=[[screens.length,'pantallas y rutas'],[flat.filter(n=>n.s==='visto').length,'vistas en recorrido'],[flat.reduce((a,n)=>a+(n.img?n.img.length:0)+(n.pimg?n.pimg.length:0),0),'capturas'],[flat.filter(n=>n.gap).length,'pendientes'],[flat.reduce((a,n)=>a+(n.ux?n.ux.length:0),0),'observaciones UX'],[flat.filter(n=>n.oculta).length,'fuera del menú']];
+document.getElementById('stats').innerHTML=st.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+
+// gaps table
+document.querySelector('#gaps tbody').innerHTML=flat.filter(n=>n.gap).sort((a,b)=>['revisar','trigger','datos','contexto'].indexOf(a.need||'contexto')-['revisar','trigger','datos','contexto'].indexOf(b.need||'contexto')).map(n=>{
+  const trail=[];let p=n;while(p){trail.unshift(p.l);p=p.parent}
+  return `<tr><td><b>${esc(trail.join(' › '))}</b><br><span class="path">${esc(n.p||'')}</span></td><td><span class="tag ${NEED[n.need||'contexto'][1]}">${NEED[n.need||'contexto'][0]}</span></td><td>${esc(n.gap)}</td></tr>`}).join('');
+
+
+const CATCLS={'BREW DS':'gap',Arquitectura:'gap',Patrones:'oculta',Copy:'rol',Datos:'gap','Entre apps':'visto','Entre entornos':'oculta'};
+document.getElementById('findings').innerHTML=FINDINGS.map(f=>`<article class="finding"><span class="tag fcat ${CATCLS[f.cat]}">${esc(f.cat)}</span><b>${esc(f.t)}</b><p>${esc(f.d)}</p></article>`).join('');
+// detail
+let curDetail=null;
+function show(id){
+  const n=byId[id];document.querySelectorAll('.node-row.sel').forEach(e=>e.classList.remove('sel'));
+  document.querySelector(`[data-id="${id}"]`)?.classList.add('sel');
+  const trail=[];let p=n;while(p){trail.unshift(p.l);p=p.parent}
+  const SH=shotsOf(n);
+  const html=`
+   <div><div class="note">${esc(trail.slice(0,-1).join(' › ')||'Nivel raíz')}</div><h3>${esc(n.l)}</h3></div>
+   <dl class="kv">
+     <dt>Tipo</dt><dd>${TYPE_NAME[n.t]}</dd>
+     <dt>Ruta</dt><dd><span class="path">${esc(n.p||'— (sin ruta propia)')}</span></dd>
+     ${n.perm?`<dt>Permiso</dt><dd><span class="path">${esc(n.perm)}</span></dd>`:''}
+     ${n.rol?`<dt>Rol</dt><dd>${esc(n.rol===1?'Rol especial':n.rol)}</dd>`:''}
+     <dt>Estado</dt><dd>${n.s==='visto'?'Confirmado en el recorrido':'Existe en el router, sin recorrer todavía'}</dd>
+     <dt>Hijos</dt><dd>${n.c.length||'—'}</dd>
+   </dl>
+   ${n.note?`<div><div class="note" style="margin-bottom:4px">Contenido observado / notas</div><div>${esc(n.note)}</div></div>`:''}
+   ${n.pnote?`<div><div class="note" style="margin-bottom:4px">En producción</div><div>${esc(n.pnote)}</div></div>`:''}
+   ${n.ux?`<div class="uxo"><h4>Observaciones de UX a tener en cuenta (${n.ux.length})</h4><ul>${n.ux.map(([c,x])=>`<li><span class="tag ${CATCLS[c]||'rol'}">${esc(c)}</span><span>${esc(x)}</span></li>`).join('')}</ul></div>`:''}
+   ${n.gap?`<div class="empty" style="border-style:solid;background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-fg)"><b>${NEED[n.need||'contexto'][0]}:</b> ${esc(n.gap)}</div>`:''}
+   ${n.unote?`<div><div class="note" style="margin-bottom:4px">Desde tu captura</div><div>${esc(n.unote)}</div></div>`:''}
+   ${SH.vis.length?SH.vis.map((s,i)=>`<figure class="shot" style="margin:0" data-k="${esc(s.k)}"><img loading="lazy" src="${s.src}" alt="Captura ${i+1} de ${esc(n.l)}"><figcaption><span>${esc(s.cap)}</span><button type="button" class="shot-rm" data-hide="${esc(s.k)}" data-n="${n.id}" aria-label="Quitar esta captura">Quitar</button></figcaption></figure>`).join(''):`<div class="empty">${SH.hid.length?'Quitaste todas las capturas de esta card: subí la nueva abajo.':(n.s==='visto'?'Sin captura propia: se ve dentro de otra pantalla o no tiene contenido.':'Sin captura: existe en el router pero no la recorrí.')}</div>`}
+   ${SH.hid.length?`<div class="shot-hid note">${SH.hid.length} ${SH.hid.length>1?'capturas quitadas':'captura quitada'} · <button type="button" class="linkbtn" data-restore="${n.id}">Restaurar</button></div>`:''}
+   <div class="upslot" data-n="${n.id}"></div>`;
+  document.getElementById('detail').innerHTML=html;document.getElementById('cdetail').innerHTML=html;curDetail=id;renderUpSlots();
+}
+document.getElementById('tree').addEventListener('click',e=>{
+  const row=e.target.closest('.node-row');if(!row)return;const liEl=row.parentElement;
+  if(e.target.closest('.tog')&&liEl.querySelector('ul')){liEl.classList.toggle('collapsed');row.setAttribute('aria-expanded',!liEl.classList.contains('collapsed'));return}
+  if(liEl.querySelector('ul')&&!liEl.classList.contains('sel-open')){liEl.classList.remove('collapsed');row.setAttribute('aria-expanded','true')}
+  show(row.dataset.id);
+});
+document.getElementById('tree').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('.node-row');if(r){e.preventDefault();r.click()}}});
+document.getElementById('exp').onclick=()=>document.querySelectorAll('#tree li').forEach(l=>l.classList.remove('collapsed'));
+document.getElementById('col').onclick=()=>document.querySelectorAll('#tree li').forEach(l=>{if(!l.classList.contains('lvl0'))l.classList.add('collapsed')});
+
+// filters
+const F={visto:false,gap:false,oculta:false,prod:false,nocap:false,ux:false};
+function apply(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const active=q||F.visto||F.gap||F.oculta||F.prod||F.nocap||F.ux;let shown=0;
+  const match=n=>(!q||(n.l+' '+(n.p||'')).toLowerCase().includes(q))&&(!F.visto||n.s==='visto')&&(!F.gap||n.gap)&&(!F.oculta||n.oculta)&&(!F.prod||n.pimg)&&(!F.nocap||!hasCap(n))&&(!F.ux||n.ux);
+  const vis=n=>{const self=match(n);const kids=n.c.map(vis).some(Boolean);const v=!active||self||kids;
+    const el=document.getElementById('li-'+n.id);el.classList.toggle('hidden-by-filter',!v);if(active&&kids)el.classList.remove('collapsed');if(v&&self&&n.p)shown++;return self||kids};
+  DATA.forEach(vis);
+  document.getElementById('count').textContent=active?`${shown} coincidencias`:`${screens.length} nodos con ruta`;
+}
+document.getElementById('q').addEventListener('input',apply);
+['visto','gap','oculta','prod','nocap','ux'].forEach(k=>{const b=document.getElementById('f-'+k);b.onclick=()=>{F[k]=!F[k];b.setAttribute('aria-pressed',F[k]);apply()}});
+apply();show(byId[Object.keys(byId).find(k=>byId[k].l==='Dashboard')].id);
+
+// ---------- Canvas ----------
+const ROOT={id:'root',l:'Growlat App',t:'mod',c:DATA,depth:-1,root:1};
+const CW=236,HG=84,VG=20;
+const open=new Set(['root']);DATA.forEach(n=>open.add(n.id));
+const HM={};const nodeH=n=>HM[n.id]||80;
+let pos={};let cur=null;
+const world=document.getElementById('world'),svg=document.getElementById('edges'),vp=document.getElementById('vp');
+let T={x:40,y:40,k:.8};
+const IND=24,COLG=48,ROWY=170;
+function lay(){
+  pos={};let x=0;const top=ROWY+10;
+  DATA.forEach(m=>{let y=top;let maxd=0;
+    const rec=(n,d)=>{const h=nodeH(n);pos[n.id]={x:x+d*IND,y,h,d};y+=h+VG;maxd=Math.max(maxd,d);if(open.has(n.id))n.c.forEach(k=>rec(k,d+1))};
+    rec(m,0);pos[m.id].col=x;x+=CW+maxd*IND+COLG});
+  const w=x-COLG;pos.root={x:Math.max(0,w/2-130),y:0,h:nodeH(ROOT),d:-1};
+}
+function card(n){
+  const SV=shotsOf(n).vis;const cov=SV.length?SV[0].src:null;const ncap=SV.length;
+  const tags=[];
+  if(!n.root){tags.push(n.s==='visto'?'<span class="tag visto">Visto</span>':'<span class="tag ruta">Solo ruta</span>');
+    if(n.gap)tags.push(`<span class="tag ${NEED[n.need||'contexto'][1]}">${NEED[n.need||'contexto'][0]}</span>`);
+    if(n.pimg)tags.push('<span class="tag rol">Prod</span>');
+    if(n.oculta)tags.push('<span class="tag oculta">Fuera del menú</span>');
+    if(n.rol)tags.push('<span class="tag rol">Rol especial</span>');
+    if(n.ux)tags.push(`<span class="tag ux">${n.ux.length} obs. UX</span>`);
+    const ut=upTag(n);if(ut)tags.push(ut);}
+  return `${n.root?'':`<div class="cbar" style="background:${TYPE_COLOR[n.t]}"></div>`}
+   ${cov?`<div class="cimg" style="background-image:url('${cov}')">${ncap>1?`<b>${ncap} capturas</b>`:''}</div>`:''}
+   <div class="cb"><div class="ct">${esc(n.l)}</div>${n.p?`<div class="cp">${esc(n.p)}</div>`:(n.root?'<div class="cp" style="color:#9aa3ad">Arquitectura de la información</div>':'')}
+   ${tags.length?`<div class="ctags">${tags.join('')}</div>`:''}</div>
+   ${n.c&&n.c.length&&!n.root?`<div class="cfoot"><button class="ctog" data-t="${n.id}" aria-expanded="${open.has(n.id)}">${open.has(n.id)?'Ocultar '+n.c.length:'Ver '+n.c.length+(n.c.length>1?' pantallas':' pantalla')}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="transform:rotate(${open.has(n.id)?180:0}deg)"><path d="M6 9l6 6 6-6"/></svg></button></div>`:''}`;
+}
+function visibleNodes(){const out=[ROOT];const rec=n=>{if(open.has(n.id))n.c.forEach(k=>{out.push(k);rec(k)})};rec(ROOT);return out}
+function drawCanvas(){
+  [...world.querySelectorAll('.cnode')].forEach(e=>e.remove());
+  const els={};
+  visibleNodes().forEach(n=>{const el=document.createElement('div');
+    el.className='cnode '+(n.root?'root':(n.t==='mod'&&n.depth===0?'mod':''))+(cur===n.id?' sel':'')+(matchSet&&!n.root&&!matchSet.has(n.id)?' dim':'');
+    el.dataset.id=n.id;el.innerHTML=card(n);el.style.left='0px';el.style.top='0px';world.appendChild(el);els[n.id]=el});
+  for(const id in els)HM[id]=els[id].offsetHeight;
+  lay();
+  let paths='';let maxX=0,maxY=0;
+  const rec=n=>{const p=pos[n.id];if(!p)return;const el=els[n.id];el.style.left=p.x+'px';el.style.top=p.y+'px';
+    maxX=Math.max(maxX,p.x+(n.root?260:CW));maxY=Math.max(maxY,p.y+p.h);
+    if(open.has(n.id))n.c.forEach(k=>{const q=pos[k.id];if(!q)return;const hl=cur&&(cur===k.id||isAnc(k,cur));let d;
+      if(n.root){const x1=p.x+130,y1=p.y+p.h,x2=q.x+CW/2,y2=q.y,my=y1+(y2-y1)/2;d=`M${x1},${y1} V${my} H${x2} V${y2}`}
+      else{const x1=p.x+12,y1=p.y+p.h,x2=q.x,y2=q.y+Math.min(28,q.h/2);d=`M${x1},${y1} V${y2} H${x2}`}
+      paths+=`<path class="${hl?'hl':''}" d="${d}"/>`;rec(k)})};
+  rec(ROOT);svg.setAttribute('width',maxX+40);svg.setAttribute('height',maxY+40);svg.innerHTML=paths;
+  world.style.width=maxX+'px';world.style.height=maxY+'px';bounds={w:maxX+40,h:maxY+40};applyT();
+}
+let bounds={w:1,h:1};
+function isAnc(a,id){let p=byId[id];while(p){if(p===a)return true;p=p.parent}return false}
+function applyT(){world.style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`;document.getElementById('zlbl').textContent=Math.round(T.k*100)+'%';mini()}
+function zoomAt(f,cx,cy){const k=Math.min(2,Math.max(.12,T.k*f));const r=vp.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;T.x=cx-(cx-T.x)*(k/T.k);T.y=cy-(cy-T.y)*(k/T.k);T.k=k;applyT()}
+function fit(){const r=vp.getBoundingClientRect();const k=Math.min(1,Math.max(.12,Math.min((r.width-40)/bounds.w,(r.height-40)/bounds.h)));T={k,x:20+(r.width-40-bounds.w*k)/2,y:20+(r.height-40-bounds.h*k)/2};applyT()}
+function centerOn(id){const p=pos[id];if(!p)return;const r=vp.getBoundingClientRect();if(T.k<.7)T.k=.9;T.x=r.width*0.4-(p.x+CW/2)*T.k;T.y=r.height*0.35-(p.y+p.h/2)*T.k;applyT()}
+function openAnc(id){let p=byId[id]?.parent;while(p){open.add(p.id);p=p.parent}}
+// interactions
+let drag=null;
+vp.addEventListener('pointerdown',e=>{if(e.target.closest('.cnode,.ctog'))return;drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y};vp.classList.add('drag');vp.setPointerCapture(e.pointerId)});
+vp.addEventListener('pointermove',e=>{if(!drag)return;T.x=drag.tx+e.clientX-drag.x;T.y=drag.ty+e.clientY-drag.y;applyT()});
+vp.addEventListener('pointerup',()=>{drag=null;vp.classList.remove('drag')});
+vp.addEventListener('wheel',e=>{e.preventDefault();const r=vp.getBoundingClientRect();if(e.ctrlKey||e.metaKey){zoomAt(Math.exp(-e.deltaY*0.01),e.clientX-r.left,e.clientY-r.top)}else{T.x-=e.deltaX;T.y-=e.deltaY;applyT()}},{passive:false});
+world.addEventListener('click',e=>{const tg=e.target.closest('.ctog');if(tg){const id=tg.dataset.t;open.has(id)?open.delete(id):open.add(id);drawCanvas();return}
+  const c=e.target.closest('.cnode');if(!c||c.dataset.id==='root')return;cur=c.dataset.id;show(cur);document.getElementById('cdetailWrap').classList.add('open');
+  if(byId[cur].c.length&&!open.has(cur))open.add(cur);drawCanvas()});
+document.getElementById('cfull').onclick=()=>{const el=document.getElementById('canvasView');const p=document.fullscreenElement?document.exitFullscreen():el.requestFullscreen?.();p&&p.catch&&p.catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{document.getElementById('cfull').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa';mini()});
+document.getElementById('cclose').onclick=()=>document.getElementById('cdetailWrap').classList.remove('open');
+document.getElementById('zin').onclick=()=>zoomAt(1.2);document.getElementById('zout').onclick=()=>zoomAt(1/1.2);document.getElementById('zfit').onclick=fit;
+document.getElementById('cexp').onclick=()=>{flat.forEach(n=>{if(n.c.length)open.add(n.id)});drawCanvas()};
+document.getElementById('ccol').onclick=()=>{open.clear();open.add('root');drawCanvas();fit()};
+// minimap
+function mini(){const c=document.getElementById('mini');if(!c||!c.offsetParent)return;const g=c.getContext('2d');const W=c.width,H=c.height;g.clearRect(0,0,W,H);
+  const s=Math.min(W/bounds.w,H/bounds.h)*.92,ox=(W-bounds.w*s)/2,oy=(H-bounds.h*s)/2;const cs=getComputedStyle(document.documentElement);
+  for(const id in pos){const p=pos[id];const n=id==='root'?ROOT:byId[id];g.fillStyle=n.root?cs.getPropertyValue('--nav'):(TYPE_COLOR[n.t].startsWith('var')?cs.getPropertyValue('--brand'):TYPE_COLOR[n.t]);g.globalAlpha=matchSet&&!n.root&&!matchSet.has(id)?.2:.85;g.fillRect(ox+p.x*s,oy+p.y*s,Math.max(2,CW*s),Math.max(1.5,p.h*s))}
+  g.globalAlpha=1;const r=vp.getBoundingClientRect();g.strokeStyle=cs.getPropertyValue('--brand');g.lineWidth=2;g.strokeRect(ox+(-T.x/T.k)*s,oy+(-T.y/T.k)*s,(r.width/T.k)*s,(r.height/T.k)*s);c._m={s,ox,oy}}
+document.getElementById('mini').addEventListener('click',e=>{const c=e.currentTarget,m=c._m;if(!m)return;const b=c.getBoundingClientRect();const mx=(e.clientX-b.left)*(c.width/b.width),my=(e.clientY-b.top)*(c.height/b.height);
+  const wx=(mx-m.ox)/m.s,wy=(my-m.oy)/m.s;const r=vp.getBoundingClientRect();T.x=r.width/2-wx*T.k;T.y=r.height/2-wy*T.k;applyT()});
+// search/filters on canvas
+let matchSet=null;
+function canvasFilter(){const q=document.getElementById('q').value.trim().toLowerCase();const active=q||F.visto||F.gap||F.oculta||F.prod||F.nocap||F.ux;
+  if(!active){matchSet=null;drawCanvas();return}
+  matchSet=new Set(flat.filter(n=>(!q||(n.l+' '+(n.p||'')).toLowerCase().includes(q))&&(!F.visto||n.s==='visto')&&(!F.gap||n.gap)&&(!F.oculta||n.oculta)&&(!F.prod||n.pimg)&&(!F.nocap||!hasCap(n))&&(!F.ux||n.ux)).map(n=>n.id));
+  matchSet.forEach(id=>openAnc(id));drawCanvas();
+  if(q&&matchSet.size){centerOn([...matchSet][0])}}
+document.getElementById('q').addEventListener('input',canvasFilter);
+['visto','gap','oculta','prod','nocap','ux'].forEach(k=>document.getElementById('f-'+k).addEventListener('click',canvasFilter));
+// views
+function setView(v){document.getElementById('canvasView').hidden=v!=='canvas';document.getElementById('listView').hidden=v!=='list';
+  document.getElementById('v-canvas').setAttribute('aria-selected',v==='canvas');document.getElementById('v-list').setAttribute('aria-selected',v==='list');
+  document.getElementById('exp').hidden=document.getElementById('col').hidden=v==='canvas';if(v==='canvas'){drawCanvas()}
+  try{localStorage.setItem('ia-view',v)}catch(e){}}
+document.getElementById('v-canvas').onclick=()=>setView('canvas');document.getElementById('v-list').onclick=()=>setView('list');
+let v0='canvas';try{v0=localStorage.getItem('ia-view')||'canvas'}catch(e){}
+setView(v0);if(v0==='canvas'){T={x:24,y:70,k:.72};applyT()}
+window.addEventListener('resize',()=>{if(!document.getElementById('canvasView').hidden)mini()});
+// ---------- visor de capturas ----------
+const LB={el:document.getElementById('lb'),list:[],i:0,prevFocus:null};
+function lbRender(){const it=LB.list[LB.i];const img=document.getElementById('lbImg');img.src=it.src;img.alt=it.cap;
+  document.getElementById('lbCap').textContent=it.cap;document.getElementById('lbCnt').textContent=LB.list.length>1?`${LB.i+1} / ${LB.list.length}`:'';
+  document.getElementById('lbPrev').hidden=document.getElementById('lbNext').hidden=LB.list.length<2;
+  document.getElementById('lbPrev').disabled=LB.i===0;document.getElementById('lbNext').disabled=LB.i===LB.list.length-1;
+  const st=document.getElementById('lbStage');st.classList.remove('real');st.scrollTo(0,0);document.getElementById('lbReal').textContent='Ajustar al ancho'}
+function lbOpen(list,i){LB.list=list;LB.i=i;LB.prevFocus=document.activeElement;const host=document.fullscreenElement||document.body;if(LB.el.parentElement!==host)host.appendChild(LB.el);
+  LB.el.hidden=false;lbRender();document.getElementById('lbClose').focus()}
+function lbClose(){LB.el.hidden=true;document.getElementById('lbImg').src='';if(LB.prevFocus&&LB.prevFocus.focus)LB.prevFocus.focus()}
+function lbReal(){const st=document.getElementById('lbStage');const on=st.classList.toggle('real');document.getElementById('lbReal').textContent=on?'Ver completa':'Ajustar al ancho'}
+document.addEventListener('click',e=>{const img=e.target.closest('.shot img,.upthumbs img');if(!img||LB.el.contains(img))return;
+  const box=img.closest('.detail')||img.closest('.upthumbs')||document;const imgs=[...box.querySelectorAll('.shot img,.upthumbs img')];
+  const list=imgs.map(x=>({src:x.currentSrc||x.src,cap:((x.closest('figure')?.querySelector('figcaption span')||x.closest('figure')?.querySelector('figcaption'))?.textContent||x.alt||'Captura').trim()}));
+  e.preventDefault();lbOpen(list,Math.max(0,imgs.indexOf(img)))});
+document.getElementById('lbClose').onclick=lbClose;
+document.getElementById('lbPrev').onclick=()=>{if(LB.i>0){LB.i--;lbRender()}};
+document.getElementById('lbNext').onclick=()=>{if(LB.i<LB.list.length-1){LB.i++;lbRender()}};
+document.getElementById('lbReal').onclick=lbReal;
+document.getElementById('lbImg').onclick=lbReal;
+document.getElementById('lbStage').addEventListener('click',e=>{if(e.target.id==='lbStage')lbClose()});
+document.addEventListener('keydown',e=>{if(LB.el.hidden)return;if(e.key==='Escape'){e.preventDefault();lbClose()}
+  else if(e.key==='ArrowLeft'){document.getElementById('lbPrev').click()}else if(e.key==='ArrowRight'){document.getElementById('lbNext').click()}
+  else if(e.key==='Tab'){const f=[...LB.el.querySelectorAll('button:not([hidden]):not(:disabled)')];const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
+document.addEventListener('fullscreenchange',()=>{if(!LB.el.hidden){const host=document.fullscreenElement||document.body;if(LB.el.parentElement!==host)host.appendChild(LB.el)}});
+// ---------- subida de capturas ----------
+const COL='capturas';
+const IMG_OK=['image/png','image/jpeg','image/webp','image/gif'];
+function trailOf(n){const t=[];let p=n.parent;while(p){t.unshift(p.l);p=p.parent}return t}
+function slotHTML(n){
+  const u=upOf(n);const has=hasCap(n);
+  if(upState==='loading')return '';
+  if(upState==='off'||upState==='ro'){if(has)return '';
+    return `<div class="empty">${upState==='ro'?'Solo quien puede editar esta página puede subir capturas.':'Para subir capturas abrí esta página en claude.ai.'}</div>`}
+  const thumbs=(u&&u.assets||[]).filter(id=>!uimgs(n).includes(id)).map(id=>`<figure><img src="/_blob/${esc(id)}" alt="Captura subida"><button type="button" data-act="rm" data-id="${esc(id)}">Quitar</button></figure>`).join('');
+  const nota=DRAFT[n.id]!==undefined?DRAFT[n.id]:(u&&u.nota||'');
+  const st=u&&u.assets&&u.assets.length?(u.estado==='analizada'?'<span class="tag visto">Analizada</span>':'<span class="tag upl">Por analizar</span>'):'';
+  const body=`<div class="upbox" data-n="${n.id}">
+    ${has?'':`<h4>Subí la captura de esta pantalla</h4>`}
+    <p>Arrastrá la imagen acá, elegila o pegala con Ctrl+V. Si querés, contame cómo llegaste o qué hiciste antes.</p>
+    ${thumbs?`<div class="upthumbs">${thumbs}</div>`:''}
+    <textarea data-act="nota" placeholder="Ej.: abrí ⋮ › Desbloquear en un contacto bloqueado; así se ve la confirmación." aria-label="Contexto de la captura">${esc(nota)}</textarea>
+    <div class="row">
+      <button type="button" class="btn pri" data-act="pick"${busy.has(n.id)?' disabled':''}>${busy.has(n.id)?'Subiendo…':'Elegir imagen'}</button>
+      <button type="button" class="btn" data-act="save">Guardar nota</button>${st}
+    </div>
+    <div class="upmsg${MSG[n.id]&&MSG[n.id].err?' err':''}" role="status">${esc(MSG[n.id]?MSG[n.id].t:'')}</div></div>`;
+  return has?`<details${u&&u.assets&&u.assets.length?' open':''}><summary class="note" style="cursor:pointer;padding:4px 0">Sumar otra captura a esta card</summary>${body}</details>`:body;
+}
+function renderUpSlots(force){document.querySelectorAll('.upslot').forEach(s=>{const n=byId[s.dataset.n];if(!n)return;
+  const ta=s.querySelector('textarea');if(!force&&ta&&document.activeElement===ta)return;
+  const h=slotHTML(n);if(force||s.dataset.sig!==h){const open=s.querySelector('details')?.open;s.innerHTML=h;s.dataset.sig=h;if(open){const d=s.querySelector('details');if(d)d.open=true}}})}
+const MSG={};
+function msg(nid,text,err){MSG[nid]={t:text,err:!!err};document.querySelectorAll(`.upbox[data-n="${nid}"] .upmsg`).forEach(m=>{m.textContent=text;m.classList.toggle('err',!!err)})}
+function renderCaps(){
+  const list=flat.filter(n=>!hasCap(n)||pendingUp(n));
+  const pend=flat.filter(pendingUp).length;const falt=flat.filter(n=>!hasCap(n)).length;
+  document.getElementById('capsum').innerHTML=`<div class="stat"><b>${falt}</b><span>nodos sin captura</span></div><div class="stat"><b>${pend}</b><span>subidas por analizar</span></div>`+
+    (upState==='off'?'<span class="note" style="align-self:center">Para subir capturas abrí esta página en claude.ai.</span>':'');
+  const groups=new Map();list.forEach(n=>{let m=n;while(m.parent)m=m.parent;if(!groups.has(m))groups.set(m,[]);groups.get(m).push(n)});
+  document.getElementById('caps').innerHTML=[...groups].map(([m,ns])=>{const p=ns.filter(pendingUp).length;
+    return `<details><summary>${chev}<span>${esc(m.l)}</span><span class="note">${ns.length} ${ns.length>1?'nodos':'nodo'}${p?` · ${p} por analizar`:''}</span></summary><ul>${ns.map(n=>{const t=trailOf(n).slice(1);
+      return `<li><div class="w"><b>${esc(t.concat(n.l).join(' › '))}</b>${n.p?`<span class="path">${esc(n.p)}</span>`:''}</div><div class="a">${pendingUp(n)?'<span class="tag upl">Por analizar</span>':(n.s==='visto'?'<span class="tag nocap">Vista sin captura</span>':'<span class="tag nocap">Sin recorrer</span>')}<button type="button" class="btn" data-open="${n.id}">${pendingUp(n)?'Ver':'Subir captura'}</button></div></li>`}).join('')}</ul></details>`}).join('')||'<div class="empty">Todas las cards tienen captura.</div>';
+}
+function openNode(id){
+  if(!document.getElementById('canvasView').hidden){openAnc(id);cur=id;show(id);document.getElementById('cdetailWrap').classList.add('open');drawCanvas();centerOn(id);document.getElementById('canvasView').scrollIntoView({behavior:'smooth',block:'start'})}
+  else{let p=byId[id];while(p){document.getElementById('li-'+p.id)?.classList.remove('collapsed');p=p.parent}show(id);document.querySelector(`#tree [data-id="${id}"]`)?.scrollIntoView({behavior:'smooth',block:'center'})}
+}
+document.getElementById('caps').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openNode(b.dataset.open)});
+function refreshUp(){
+  document.querySelectorAll('.uptag').forEach(s=>{const n=byId[s.dataset.u];if(n)s.innerHTML=upTag(n)});
+  if(!document.getElementById('canvasView').hidden)drawCanvas();
+  renderUpSlots();
+  renderCaps();
+}
+async function writeDoc(n,patch){
+  const key=nkey(n);const prev=UP[key]||{};
+  const body={key,nodo:n.l,ruta:n.p||'',assets:prev.assets||[],nota:prev.nota||'',ocultas:prev.ocultas||[],estado:'por_analizar',...patch,actualizado:new Date().toISOString()};
+  UP[key]={...prev,...body};
+  await DB.collection(COL).doc(hid(key)).set(body);
+}
+const ERRS={too_large:'La imagen supera 20 MB.',unsupported_type:'Ese formato no se puede subir (usá PNG, JPG, WEBP o GIF).',quota_or_state:'Se llenó el espacio de capturas de esta página.',rate_limited:'Demasiadas subidas seguidas. Esperá unos segundos.',not_granted:'No hay permiso para subir en esta vista.',permission_denied:'No tenés permiso para guardar en esta página.'};
+const errTxt=e=>ERRS[e&&e.code]||('No se pudo completar'+(e&&e.code?` (${e.code})`:'')+'.');
+async function doUpload(nid,files){
+  const n=byId[nid];if(!n||!AS||!DB||busy.has(nid))return;
+  const imgs=[...files].filter(f=>IMG_OK.includes(f.type));
+  if(!imgs.length){msg(nid,'Elegí una imagen PNG, JPG, WEBP o GIF.',true);return}
+  busy.add(nid);renderUpSlots(true);const ids=[];
+  try{
+    for(let i=0;i<imgs.length;i++){msg(nid,`Subiendo ${i+1} de ${imgs.length}…`);const r=await AS.upload(imgs[i],{type:imgs[i].type});ids.push(r.id)}
+    const u=UP[nkey(n)]||{};const nota=DRAFT[nid]!==undefined?DRAFT[nid]:(u.nota||'');
+    await writeDoc(n,{assets:(u.assets||[]).concat(ids),nota});delete DRAFT[nid];
+    refreshUpForce();msg(nid,'Listo. Cuando quieras, avisame en el chat y la analizo.');
+  }catch(e){if(ids.length){try{const u=UP[nkey(n)]||{};await writeDoc(n,{assets:(u.assets||[]).concat(ids)});refreshUpForce()}catch(_){}}msg(nid,errTxt(e),true)}
+  finally{busy.delete(nid);renderUpSlots(true)}
+}
+function refreshUpForce(){document.body.classList.toggle('can-edit',upState==='on');renderUpSlots(true);refreshUp()}
+let hidSig='';
+async function setHidden(nid,list,label){const n=byId[nid];if(!n||!DB)return;const prev=UP[nkey(n)]||{};
+  try{await writeDoc(n,{ocultas:list,estado:prev.estado||'analizada'});if(curDetail===nid)show(nid);refreshUp()}catch(e){alert0(errTxt(e))}}
+function alert0(m){const s=document.querySelector('#cdetailWrap.open .shot-hid, .detail .shot-hid');if(s)s.textContent=m}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hide]');if(b){e.stopPropagation();if(upState!=='on')return;
+    if(!b.dataset.armed){b.dataset.armed='1';b.textContent='¿Quitar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Quitar'}},3000);return}
+    const n=byId[b.dataset.n];setHidden(n.id,[...new Set(hiddenOf(n).concat(b.dataset.hide))]);return}
+  const r=e.target.closest('[data-restore]');if(r){if(upState!=='on')return;setHidden(r.dataset.restore,[])}},true);
+async function saveNote(nid){const n=byId[nid];if(!n||!DB)return;const nota=DRAFT[nid]!==undefined?DRAFT[nid]:'';
+  try{msg(nid,'Guardando…');await writeDoc(n,{nota});delete DRAFT[nid];refreshUpForce();msg(nid,'Nota guardada.')}catch(e){msg(nid,errTxt(e),true)}}
+async function removeAsset(nid,id){const n=byId[nid];if(!n||!DB)return;const u=UP[nkey(n)];if(!u)return;
+  try{msg(nid,'Quitando…');await writeDoc(n,{assets:(u.assets||[]).filter(x=>x!==id)});if(AS){try{await AS.delete(id)}catch(_){}}refreshUpForce()}catch(e){msg(nid,errTxt(e),true)}}
+document.addEventListener('input',e=>{const ta=e.target.closest('.upbox textarea');if(ta){const nid=ta.closest('.upbox').dataset.n;DRAFT[nid]=ta.value;document.querySelectorAll(`.upbox[data-n="${nid}"] textarea`).forEach(o=>{if(o!==ta)o.value=ta.value})}});
+// un solo input de archivo fuera del contenido que se re-renderiza: así el diálogo nunca queda huérfano
+const upFile=document.createElement('input');upFile.type='file';upFile.accept='image/png,image/jpeg,image/webp,image/gif';upFile.multiple=true;upFile.hidden=true;document.body.appendChild(upFile);
+let pickFor=null;
+upFile.addEventListener('change',()=>{const nid=pickFor;const fs=[...upFile.files];upFile.value='';pickFor=null;if(nid&&fs.length)doUpload(nid,fs)});
+document.addEventListener('click',e=>{const b=e.target.closest('.upbox [data-act]');if(!b)return;const nid=b.closest('.upbox').dataset.n;
+  if(b.dataset.act==='pick'){if(busy.has(nid))return;pickFor=nid;upFile.click();return}
+  if(b.dataset.act==='save')saveNote(nid);
+  if(b.dataset.act==='rm'){if(b.dataset.armed){removeAsset(nid,b.dataset.id)}else{b.dataset.armed='1';b.textContent='¿Quitar?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Quitar'}},3000)}}});
+document.addEventListener('dragover',e=>{const bx=e.target.closest('.upbox');if(bx){e.preventDefault();bx.classList.add('drag')}});
+document.addEventListener('dragleave',e=>{const bx=e.target.closest('.upbox');if(bx&&!bx.contains(e.relatedTarget))bx.classList.remove('drag')});
+document.addEventListener('drop',e=>{const bx=e.target.closest('.upbox');if(!bx)return;e.preventDefault();bx.classList.remove('drag');if(e.dataTransfer&&e.dataTransfer.files.length)doUpload(bx.dataset.n,e.dataTransfer.files)});
+document.addEventListener('paste',e=>{if(upState!=='on'||!curDetail)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>IMG_OK.includes(f.type));if(!fs.length)return;
+  const vis=[...document.querySelectorAll('.upbox')].find(b=>b.offsetParent&&b.dataset.n===curDetail);if(!vis)return;e.preventDefault();doUpload(curDetail,fs)});
+renderCaps();
+(async()=>{const c=null;if(!c||typeof c.use!=='function'){upState='off';refreshUpForce();return}
+  try{const r=await Promise.all([c.use('db'),c.use('assets')]);DB=r[0];AS=r[1]}catch(e){}
+  if(!DB){upState='off';refreshUpForce();return}
+  upState=AS?'on':'ro';refreshUpForce();
+  DB.collection(COL).onSnapshot(s=>{for(const k in UP)delete UP[k];s.docs.forEach(d=>{const x=d.data();if(x&&x.key)UP[x.key]={...x}});const hs=curDetail?JSON.stringify(hiddenOf(byId[curDetail])):'';if(hs!==hidSig){hidSig=hs;if(curDetail)show(curDetail)}refreshUp()},
+    e=>{document.getElementById('capsum').insertAdjacentHTML('beforeend',`<span class="note" style="align-self:center;color:var(--err-fg)">No pude leer las capturas guardadas (${esc(e&&e.code||'error')}).</span>`)});
+})();
+
+</script>
+
+</body></html>
