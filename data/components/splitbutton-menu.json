@@ -5,7 +5,7 @@
   "figmaPage": "SplitButton y Menu",
   "status": "parcial",
   "siteVersion": "2.0",
-  "updated": "2026-11-06",
+  "updated": "2026-11-30",
   "description": "Botón con menú desplegable (chevron) para una acción principal de creación que tiene variantes, y opciones de menú con ícono y descripción opcionales.",
   "base": "PrimeVue Button + Menu (popup)",
   "platforms": [
@@ -14,7 +14,8 @@
   ],
   "precedents": [
     "Nueva campaña (GDM)",
-    "CON-1843"
+    "CON-1843",
+    "MID-2380"
   ],
   "rules": [
     "Alto único: 33 px en cualquier tipo y estado, igual que Button. El borde del Secundario va hacia adentro y no suma alto.",
@@ -22,12 +23,12 @@
     "Ubicación: en la barra de título de la sección, a la derecha, centrado verticalmente.",
     "El menú se abre 6 px debajo del botón, alineado a su borde derecho. Se cierra al elegir una opción, con Escape o con un clic afuera.",
     "Las opciones deshabilitadas se muestran (no se ocultan) y llevan una descripción corta que explica por qué: «Límite de tu plan alcanzado».",
+    "Acción destructiva: en cualquier menú desplegable o ⋮, la opción Eliminar va siempre última, en rojo (label e ícono en error/color) y separada del resto por un divider (surface/border-subtle) justo antes. Excepción: el ítem en proceso, que ya tiene su estado diseñado.",
     "No usar para acciones de fila o contextuales (ahí va el menú ⋮) ni cuando hay una sola opción (usar Button).",
     "No es SplitButton: no hay una acción por defecto separada del desplegable."
   ],
   "todos": [
-    "Unificar los labels del menú ⋮ entre tipos de campaña (\"Editar campaña\" vs \"Editar\").",
-    "Definir cuándo una acción destructiva va en rojo."
+    "Unificar los labels del menú ⋮ entre tipos de campaña (\"Editar campaña\" vs \"Editar\")."
   ],
   "sections": {
     "preview": "previews/splitbutton-menu.html",
@@ -42,11 +43,15 @@
       ],
       [
         "Opción · Estado",
-        "Default · Hover · Deshabilitado"
+        "Default · Hover · Deshabilitado · Peligro"
       ],
       [
         "Opción · Props",
         "Label · Descripción · Con descripción · Con ícono"
+      ],
+      [
+        "Menú · Divider",
+        "1 px · surface/border-subtle · antes de la opción destructiva"
       ]
     ],
     "tokens": {
@@ -103,6 +108,18 @@
           "text/tertiary",
           "text/tertiary",
           "text/tertiary"
+        ],
+        [
+          "Opción destructiva · label e ícono",
+          null,
+          null,
+          "error/color"
+        ],
+        [
+          "Divider",
+          null,
+          null,
+          "surface/border-subtle"
         ]
       ]
     },

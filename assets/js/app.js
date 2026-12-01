@@ -117,7 +117,7 @@ const PAGES = {
       <p class="intro-hero-desc">El sistema de diseño compartido de Growlat App y Growlat Conversations: tokens, tipografía y componentes sobre Vue 3, PrimeVue 4 y Tailwind CSS.</p></div>
       ${card('Plataformas', `<table class="spec-token-table"><thead><tr><th>Plataforma</th><th>Color primario (primary/500)</th><th>Acción primaria (brand/primary-dark)</th><th>Prefijo Jira</th></tr></thead><tbody>
         ${Object.entries(s.platforms).map(([k, p]) => { const cell = r => `<td><div class="spec-token-row">${swatch(r.hex)}<span class="token-pill">${r.alias}</span><span class="spec-hex">${r.hex}</span></div></td>`; return `<tr><td class="prop-col">${esc(p.name)}</td>${cell(resolve('primary/500', k))}${cell(resolve('brand/primary-dark', k))}<td>${esc(p.jira)}</td></tr>`; }).join('')}
-      </tbody></table><p class="v2-note">Todo lo demás (spacing, radios, tipografía, componentes) es idéntico entre plataformas. badge-mkt es siempre violeta: codifica suscripción marketing, no marca.</p>`)}
+      </tbody></table><p class="v2-note">Todo lo demás (spacing, radios, tipografía, componentes) es idéntico entre plataformas. badge-mkt es siempre violeta y no es color de marca: se usa como un badge más (suscripción marketing, segmento Dinámico).</p>`)}
       ${card('Estado actual', `<div class="v2-stats">
         <a href="#/estado"><strong>${count('documentado')}</strong><span>documentados</span></a>
         <a href="#/estado"><strong>${count('parcial')}</strong><span>parciales</span></a>

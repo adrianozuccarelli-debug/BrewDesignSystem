@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 — 2026-12-01
+- Drawer: por defecto sin máscara, también Filtros y Resumen de campaña; la máscara queda solo para configuraciones que piden atención. Nueva regla: el slot Contenido se alinea arriba.
+- Card de filtros (Filter Bar) pasa a Parcial con preview, tokens, tipografía e implementación: una sola línea, botón «+» que abre el Drawer «Filtros» y archivados por la opción «Archivada» del Select Estado (MID-2395).
+- Button · Menú: opción destructiva Eliminar última, en rojo (error/color) y con divider (surface/border-subtle) antes (MID-2380).
+- Badge Mark: deja de estar reservado a la suscripción marketing y se usa como un badge más.
+- Formularios: label en label/form y texto del input en body/md (Inputs, Select y DatePicker, MID-2340). Module Card: título en module/title.
+
 ## 2.4.0 — 2026-11-25
 - La sección **Arquitectura** suma Growlat App (solo con esa plataforma): `#/arquitectura-gdm` embebe `arquitectura/growlat-app/index.html`, con capturas, observaciones de UX, pendientes y diferencias con Growlat Conversations.
 - Capturas de producción con datos personales, token y selector de proyecto difuminados; Back Office fuera del alcance publicado.

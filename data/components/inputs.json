@@ -5,7 +5,7 @@
   "figmaPage": "Inputs",
   "status": "parcial",
   "siteVersion": "2.0",
-  "updated": "2026-11-06",
+  "updated": "2026-12-01",
   "description": "Campo de texto con label, placeholder, ayuda y error. Fondo siempre surface/card.",
   "base": "PrimeVue InputText · Textarea",
   "platforms": [
@@ -14,9 +14,11 @@
   ],
   "precedents": [
     "MID-2154",
-    "CON-1847"
+    "CON-1847",
+    "MID-2340"
   ],
   "rules": [
+    "Tipografía de formularios y paneles: el label va en label/form (12 px) y el texto dentro del input en body/md (14 px). No se usan otros tamaños para labels (MID-2340).",
     "Fondo siempre surface/card.",
     "El error se muestra recién cuando el usuario sale del campo, con borde error/border y el texto de ayuda en error/text debajo.",
     "Placeholder en form-field/placeholder-color: guía qué escribir (ej. «Escribe un nombre»), no reemplaza al label.",

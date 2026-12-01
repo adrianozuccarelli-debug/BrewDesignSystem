@@ -5,7 +5,7 @@
   "figmaPage": "Select y MultiSelect",
   "status": "parcial",
   "siteVersion": "2.0",
-  "updated": "2026-11-06",
+  "updated": "2026-12-01",
   "description": "Selección simple y múltiple con label. Base de los filtros de tablas. Opciones de segmentos con formato «#id nombre».",
   "base": "PrimeVue Select · MultiSelect",
   "platforms": [
@@ -15,9 +15,11 @@
   "precedents": [
     "MID-2154",
     "MID-2215",
-    "CON-1847"
+    "CON-1847",
+    "MID-2340"
   ],
   "rules": [
+    "Tipografía de formularios y paneles: el label va en label/form (12 px) y el texto dentro del input en body/md (14 px). No se usan otros tamaños para labels (MID-2340).",
     "Nunca select nativo.",
     "El overlay del listbox va con radius/md.",
     "El error aparece recién cuando el usuario toca el campo y lo deja vacío; no al cambiar de modo (MID-2215).",

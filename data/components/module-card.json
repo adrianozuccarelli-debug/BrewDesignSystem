@@ -5,7 +5,7 @@
   "figmaPage": "Module Card",
   "status": "por-documentar",
   "siteVersion": null,
-  "updated": null,
+  "updated": "2026-12-01",
   "description": "Contenedor base de módulos y secciones.",
   "base": "PrimeVue Card",
   "platforms": [
@@ -14,8 +14,21 @@
   ],
   "precedents": [],
   "rules": [
+    "El título del módulo (card contenedora de contenido) usa module/title: es un patrón del DS y no se reemplaza por otros estilos.",
     "Radio radius/lg.",
     "Nunca color de marca sólido como fondo."
   ],
-  "todos": []
+  "todos": [],
+  "sections": {
+    "typography": [
+      [
+        "Título del módulo",
+        "module/title"
+      ],
+      [
+        "Subtítulo",
+        "module/subtitle"
+      ]
+    ]
+  }
 }

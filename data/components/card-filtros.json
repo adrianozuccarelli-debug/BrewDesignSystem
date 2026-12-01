@@ -3,27 +3,97 @@
   "title": "Card de filtros (Filter Bar)",
   "category": "Patrones",
   "figmaPage": "Card de filtros",
-  "status": "por-documentar",
-  "siteVersion": null,
-  "updated": null,
-  "description": "Barra de filtros sobre una tabla o reporte, con Filtrar y Limpiar, y Drawer de Filtros para los filtros adicionales.",
+  "status": "parcial",
+  "siteVersion": "2.0",
+  "updated": "2026-11-30",
+  "description": "Barra de filtros en una sola línea sobre una tabla o reporte: Buscar, filtros de uso diario, botón «+», Filtrar y Limpiar. Lo que no entra en la línea va al Drawer «Filtros».",
   "base": "Select · MultiSelect · DatePicker · Button · Drawer",
   "platforms": [
     "app",
     "conversations"
   ],
   "precedents": [
-    "Recorrido IA"
+    "Recorrido IA",
+    "GC Tickets",
+    "MID-2395"
   ],
   "rules": [
-    "Los botones Filtrar y Limpiar son los mismos en la barra y en el Drawer de Filtros.",
-    "El botón «+» tiene un estado de filtros aplicados.",
-    "La fecha no lleva label en la barra.",
-    "El Drawer de Filtros es modal (con máscara) y no lleva navegación Anterior / Siguiente.",
-    "Abrir Filtros cierra un Drawer de detalle abierto: nunca se apilan overlays.",
-    "El filtro se aplica solo desde la barra de filtros; el Drawer de detalle no filtra."
+    "Una sola línea: la barra de filtros nunca va en dos filas.",
+    "Orden: Buscar (primero) → filtros de uso diario (Select / MultiSelect) → botón «+» → Filtrar → Limpiar.",
+    "Lo que no entra en la línea (rangos de fecha, filtros secundarios) va al Drawer «Filtros», que se abre con el «+».",
+    "El Drawer «Filtros» lista todos los filtros, también los que están en la barra. Footer: Limpiar filtros (Secundario) + Aplicar filtros (Primario).",
+    "Filtrar y Limpiar funcionan igual en la barra y en el Drawer: Aplicar filtros = Filtrar; Limpiar filtros limpia todos, también los que solo están en el Drawer. Aplicar filtros cierra el Drawer y actualiza la tabla.",
+    "El Drawer «Filtros» no lleva máscara, ni navegación Anterior / Siguiente, ni subtítulo, ni botón en el header.",
+    "No se apilan overlays: si hay un Drawer de detalle abierto, se cierra y se abre el de Filtros.",
+    "El filtro se aplica solo desde la barra de filtros; el Drawer de detalle no filtra.",
+    "Los registros archivados se acceden por filtro: opción «Archivada» en el Select Estado («Todos» las excluye). Nunca con un toggle aparte.",
+    "Si la fecha va en la barra, no lleva label.",
+    "Todos los botones de la barra tienen el mismo alto."
   ],
   "todos": [
-    "Hoy hay 3 variantes dentro de Audiencias: definir la canónica."
-  ]
+    "Indicador de filtros aplicados en el «+» (contador o Badge) para los filtros activos que no se ven en la barra: hoy no existe. Se define la semana del 07/12.",
+    "El «+» mide 40 × 40 px (alto del input) y Button mide 33 px: confirmar cómo se cumple «todos los botones de la barra tienen el mismo alto».",
+    "Hoy hay 3 variantes dentro de Audiencias (Growlat Conversations): definir la canónica.",
+    "En Figma faltan Preview, Variantes, Estados, Tokens de color y Tipografía: el sitio toma tokens y tipografía de la sección Implementación y de los componentes base."
+  ],
+  "sections": {
+    "preview": "previews/card-filtros.html",
+    "meta": [
+      [
+        "Orden",
+        "Buscar · filtros de uso diario · «+» · Filtrar · Limpiar"
+      ],
+      [
+        "Botón «+»",
+        "40 × 40 px · radius/sm · abre el Drawer «Filtros»"
+      ],
+      [
+        "Ancho de referencia",
+        "Listado de 1040 px: Buscar 260 · Select 160 c/u"
+      ],
+      [
+        "Drawer «Filtros»",
+        "Sin máscara · sin Anterior / Siguiente · sin subtítulo · sin botón en el header"
+      ]
+    ],
+    "tokens": {
+      "columns": [
+        "Botón «+»"
+      ],
+      "rows": [
+        [
+          "Fondo",
+          "surface/card"
+        ],
+        [
+          "Borde",
+          "surface/border"
+        ],
+        [
+          "Ícono",
+          "text/secondary"
+        ]
+      ]
+    },
+    "typography": [
+      [
+        "Label del filtro",
+        "label/form"
+      ],
+      [
+        "Texto dentro del input",
+        "body/md"
+      ],
+      [
+        "Filtrar / Limpiar",
+        "body/xs-bold"
+      ]
+    ],
+    "code": [
+      {
+        "title": "Vue · PrimeVue 4",
+        "code": "<div class=\"filter-bar\"> <!-- una sola línea -->\n  <IconField><InputIcon class=\"pi pi-search\" /><InputText v-model=\"q\" placeholder=\"Nombre o ID\" /></IconField>\n  <Select v-model=\"estado\" :options=\"estados\" />  <!-- incluye «Archivada»; «Todos» la excluye -->\n  <Select v-model=\"canal\" :options=\"canales\" />\n  <Button icon=\"pi pi-plus\" severity=\"secondary\" outlined @click=\"filtrosVisible = true\" />\n  <Button label=\"Filtrar\" @click=\"aplicar\" />\n  <Button label=\"Limpiar\" severity=\"secondary\" outlined @click=\"limpiar\" />\n</div>\n\n<Drawer v-model:visible=\"filtrosVisible\" position=\"right\" header=\"Filtros\" :modal=\"false\">\n  <!-- todos los filtros, también los de la barra -->\n  <template #footer>\n    <Button label=\"Limpiar filtros\" severity=\"secondary\" outlined @click=\"limpiar\" />\n    <Button label=\"Aplicar filtros\" @click=\"aplicar(); filtrosVisible = false\" />\n  </template>\n</Drawer>"
+      }
+    ]
+  }
 }

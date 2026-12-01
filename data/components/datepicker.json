@@ -16,7 +16,20 @@
     "MID-1583"
   ],
   "rules": [
-    "Rango: selectionMode=\"range\" con numberOfMonths=\"2\"."
+    "Rango: selectionMode=\"range\" con numberOfMonths=\"2\".",
+    "Tipografía de formularios y paneles: el label va en label/form (12 px) y el texto dentro del input en body/md (14 px). No se usan otros tamaños para labels (MID-2340)."
   ],
-  "todos": []
+  "todos": [],
+  "sections": {
+    "typography": [
+      [
+        "Label",
+        "label/form"
+      ],
+      [
+        "Valor",
+        "body/md"
+      ]
+    ]
+  }
 }

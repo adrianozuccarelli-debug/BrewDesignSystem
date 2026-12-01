@@ -5,7 +5,7 @@
   "figmaPage": "Badges",
   "status": "documentado",
   "siteVersion": "2.0",
-  "updated": "2026-11-06",
+  "updated": "2026-12-01",
   "description": "Etiquetas cortas para comunicar estado o clasificar información. Badge = estado del sistema (pill); Chip = dato o taxonomía (rectangular). Lo que asigna el usuario es Tag.",
   "base": "PrimeVue Tag · Chip",
   "platforms": [
@@ -14,13 +14,14 @@
   ],
   "precedents": [
     "CON-1864",
-    "CON-1778"
+    "CON-1778",
+    "MID-2395"
   ],
   "rules": [
     "Badge comunica el estado de algo que cambia (envío, importación, ticket). Chip clasifica o muestra un dato que no es estado (rol, origen, monto). Si lo asigna el usuario, es Tag.",
     "Badge en pill (radius/full). Chip rectangular (radius/sm). El radio full nunca se usa en botones ni inputs: es la gramática de taxonomía y estado.",
     "success, error, warning e info se usan con su significado semántico, no como decoración. El color de marca no se usa como fondo de Badge ni de Chip.",
-    "Badge Mark (badge/mkt/*) codifica suscripción marketing y es igual en las dos plataformas: no es color de marca.",
+    "Badge Mark (badge/mkt/*) es violeta e igual en las dos plataformas: no es color de marca. No está reservado a la suscripción marketing: se usa como un badge más (ej.: segmento Dinámico en Campañas manuales, MID-2395).",
     "Roles con un color fijo en todas las pantallas: Admin info · Supervisor supervisor · Operador sucess · Viewer warning. Supervisor tiene tokens propios (badge/supervisor/*), separados de badge/mkt.",
     "Pendiente (invitación enviada) y Sin actividad se muestran con Neutral chip junto al rol; la card pendiente va al 50% de opacidad (CON-1864).",
     "Las variantes «+ dot» refuerzan el estado en listas densas, además del color.",

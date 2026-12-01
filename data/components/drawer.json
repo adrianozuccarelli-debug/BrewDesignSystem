@@ -5,7 +5,7 @@
   "figmaPage": "Drawer",
   "status": "documentado",
   "siteVersion": "2.0",
-  "updated": "2026-11-06",
+  "updated": "2026-11-30",
   "description": "Panel lateral deslizable para acciones contextuales: header configurable, slot de contenido libre y footer de acciones opcionales. Se basa en el <Drawer> nativo de PrimeVue; no se construye desde cero.",
   "base": "PrimeVue Drawer",
   "platforms": [
@@ -20,10 +20,11 @@
     "Elevación con el estilo shadow/drawer: drop shadow X 0 · Y −8 · Blur 32 · Spread 0 · negro al 12%.",
     "Ancho mínimo 500 px y alto 100% del viewport; header y footer quedan fijos y scrollea el slot de contenido.",
     "Lo nuevo nunca es el Drawer: es lo que va en el slot Contenido. No se crean Drawers nuevos para cada caso.",
+    "Alineación: el slot Contenido se alinea arriba (Top), aunque tenga poco contenido. Nunca centrado verticalmente: el espacio libre queda abajo, sobre el footer.",
     "Anterior / Siguiente (prop Show Nav) solo cuando el Drawer se abre desde una lista (filas, cards, puntos). El Drawer de Filtros no la lleva.",
     "Nunca se apilan overlays: ni Drawer sobre Drawer, ni Dialog sobre Drawer, ni Drawer sobre Dialog. Si hay un Drawer de detalle abierto y se abren los Filtros, el de detalle se cierra.",
     "Detalle (no modal): sin máscara y con el fondo interactivo. El elemento que se está viendo queda resaltado (estado Seleccionado) y el resto se atenúa; el resaltado acompaña a Anterior / Siguiente. Un clic en otro elemento del fondo reemplaza el contenido del mismo Drawer.",
-    "Modal: Filtros y formularios bloquean el fondo con máscara; hay que confirmar o cerrar antes de volver a la pantalla.",
+    "Máscara: por defecto el Drawer no lleva máscara, tampoco Filtros ni Resumen de campaña (igual que en Growlat Conversations). Solo lleva máscara cuando tiene configuraciones a las que queremos que el usuario preste atención; en ese caso bloquea el fondo hasta confirmar o cerrar.",
     "Detalle vs. filtro: abrir el detalle no filtra la pantalla. El filtro se aplica solo desde la barra de filtros; el Drawer de detalle no lleva una acción para filtrar.",
     "Casos de uso: Detalle de producto y de categoría (MID-2259), Filtros, Resumen de campaña, Detalle de ticket."
   ],
@@ -48,7 +49,7 @@
       ],
       [
         "Modos",
-        "Detalle (no modal, sin máscara) · Modal (con máscara)"
+        "Sin máscara (default: detalle, Filtros, Resumen de campaña) · Con máscara (solo configuraciones que piden atención)"
       ]
     ],
     "tokens": {
@@ -89,7 +90,7 @@
           "text/secondary"
         ],
         [
-          "Máscara (solo modo modal)",
+          "Máscara (solo con configuraciones que piden atención)",
           "mask/background"
         ]
       ]

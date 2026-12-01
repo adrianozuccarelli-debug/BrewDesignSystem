@@ -1,7 +1,7 @@
 {
   "name": "BREW Design System",
-  "version": "2.4.0",
-  "updated": "2026-11-06",
+  "version": "2.5.0",
+  "updated": "2026-12-01",
   "figma": {
     "file": "Growlat Design System",
     "url": "https://www.figma.com/design/6FhjQIpcJ6XhSiwYcIBGtr/Growlat-Design-System"
@@ -252,9 +252,30 @@
       "title": "Página 📖 Documentación de Figma",
       "detail": "Casi todo figura «Por documentar» aunque 12 componentes ya están armados y publicados como Parcial en el sitio. Actualizar la tabla.",
       "owner": "Adri"
+    },
+    {
+      "title": "Regla de Badge Mark en Figma",
+      "detail": "La página Badges de Figma todavía dice que Mark codifica suscripción marketing; el sitio ya amplía su uso (MID-2395).",
+      "owner": "Adri"
+    },
+    {
+      "title": "Tipografía de Inputs y Module Card en Figma",
+      "detail": "Las secciones Tipografía de esas páginas dicen «Pendiente»: cargar label/form + body/md (Inputs) y module/title (Module Card).",
+      "owner": "Adri"
     }
   ],
   "changelog": [
+    {
+      "version": "2.5.0",
+      "date": "2026-12-01",
+      "notes": [
+        "Drawer: por defecto sin máscara, también Filtros y Resumen de campaña; la máscara queda solo para configuraciones que piden atención. Nueva regla: el slot Contenido se alinea arriba.",
+        "Card de filtros (Filter Bar) pasa a Parcial con preview, tokens, tipografía e implementación: una sola línea, botón «+» que abre el Drawer «Filtros» y archivados por la opción «Archivada» del Select Estado (MID-2395).",
+        "Button · Menú: opción destructiva Eliminar última, en rojo (error/color) y con divider (surface/border-subtle) antes (MID-2380).",
+        "Badge Mark: deja de estar reservado a la suscripción marketing y se usa como un badge más.",
+        "Formularios: label en label/form y texto del input en body/md (Inputs, Select y DatePicker, MID-2340). Module Card: título en module/title."
+      ]
+    },
     {
       "version": "2.4.0",
       "date": "2026-11-25",
