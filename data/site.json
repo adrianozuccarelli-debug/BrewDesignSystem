@@ -1,7 +1,7 @@
 {
   "name": "BREW Design System",
-  "version": "2.5.0",
-  "updated": "2026-12-01",
+  "version": "2.6.0",
+  "updated": "2026-12-09",
   "figma": {
     "file": "Growlat Design System",
     "url": "https://www.figma.com/design/6FhjQIpcJ6XhSiwYcIBGtr/Growlat-Design-System"
@@ -51,6 +51,10 @@
     {
       "slug": "recursos",
       "title": "Descargas"
+    },
+    {
+      "slug": "demos",
+      "title": "Demos de producto"
     },
     {
       "slug": "changelog",
@@ -265,6 +269,15 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.6.0",
+      "date": "2026-12-09",
+      "notes": [
+        "Nueva página Demos de producto (#/demos): galería de videos guardados en Drive, con plataforma, ticket de Jira y duración. El video se carga recién al darle play.",
+        "Nuevo grabador de demos (grabador/): pantalla, cámara y micrófono sin límite de tiempo, con burbuja de cámara flotante, pausa y descarga en MP4 (WebM en navegadores que no graban MP4). Genera la ficha para data/demos.json.",
+        "Los videos no se suben al repo; la carpeta de Drive se configura en data/demos.json (driveFolder)."
+      ]
+    },
     {
       "version": "2.5.0",
       "date": "2026-12-01",

@@ -110,3 +110,22 @@ figcaption { font-size: .75rem; color: var(--n400); }
 /* Arquitectura de la información: página ancha con el árbol embebido */
 .page.page--wide { max-width: none; }
 .arch-frame { display: block; width: 100%; height: calc(100vh - var(--topbar-h) - 13rem); min-height: 640px; border: 1px solid var(--n100); border-radius: 12px; background: #F5F5F7; }
+
+/* ─── Demos de producto ───────────────────────────────────── */
+.demo-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.demo-card { background: var(--n0); border: 1px solid var(--n100); border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; }
+.demo-player, .demo-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--n-nav); }
+.demo-player { position: relative; cursor: pointer; display: grid; place-items: center; }
+.demo-play { width: 44px; height: 44px; border-radius: 50%; background: var(--brand-500); color: #fff; display: grid; place-items: center; transition: transform 150ms ease; }
+.demo-player:hover .demo-play { transform: scale(1.08); }
+.demo-player:focus-visible { outline: 3px solid var(--brand-100); outline-offset: -3px; }
+.demo-dur { position: absolute; right: .5rem; bottom: .5rem; background: rgba(0,0,0,.6); color: #fff; font-family: var(--font-display); font-size: .6875rem; font-weight: 600; padding: .125rem .375rem; border-radius: 4px; }
+.demo-body { padding: 1rem 1.25rem 1.125rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.demo-tags { display: flex; gap: .375rem; flex-wrap: wrap; }
+.demo-title { font-family: var(--font-display); font-size: .9375rem; font-weight: 700; color: var(--n600); line-height: 1.3; }
+.demo-desc { font-size: .8125rem; color: var(--n400); line-height: 1.5; }
+.demo-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: .75rem; padding-top: .25rem; }
+.demo-foot a { color: var(--brand-500); font-weight: 600; text-decoration: none; }
+.demo-tags .badge { background: var(--n50); color: var(--n400); border-color: var(--n100); }
+.demo-actions .btn { text-decoration: none; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 — 2026-12-09
+- Nueva página **Demos de producto** (`#/demos`): galería de videos guardados en Drive, con plataforma, ticket de Jira y duración. El video se carga recién al darle play.
+- Nuevo **grabador de demos** (`grabador/`): pantalla, cámara y micrófono sin límite de tiempo, con burbuja de cámara flotante (Document Picture-in-Picture), pausa y descarga en MP4 (WebM donde el navegador no graba MP4). Genera la ficha para `data/demos.json`.
+- Los videos no se suben al repo; la carpeta de Drive se configura en `data/demos.json` (`driveFolder`).
+
 ## 2.5.0 — 2026-12-01
 - Drawer: por defecto sin máscara, también Filtros y Resumen de campaña; la máscara queda solo para configuraciones que piden atención. Nueva regla: el slot Contenido se alinea arriba.
 - Card de filtros (Filter Bar) pasa a Parcial con preview, tokens, tipografía e implementación: una sola línea, botón «+» que abre el Drawer «Filtros» y archivados por la opción «Archivada» del Select Estado (MID-2395).

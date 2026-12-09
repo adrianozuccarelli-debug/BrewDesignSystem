@@ -218,6 +218,36 @@ const PAGES = {
         <a class="res-dl-btn" href="${p}" download>Descargar</a></div>`).join('')}</div>`);
   },
 
+  demos() {
+    const d = STATE.demos || { demos: [] }, p = STATE.site.platforms;
+    const list = [...d.demos].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const right = `<a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a>${d.driveFolder ? `<a class="btn btn-secondary" href="${esc(d.driveFolder)}" target="_blank" rel="noopener">Carpeta de Drive</a>` : ''}`;
+    let html = header('Recursos', 'Demos de producto', 'Videos cortos o largos que muestran cómo funciona una funcionalidad. Se graban con el grabador del sitio (pantalla, cámara y micrófono, sin límite de tiempo) y se guardan en Drive.', `<div class="demo-actions">${right}</div>`);
+    if (!list.length) {
+      html += `<div class="v2-empty"><p class="v2-empty-title">Todavía no hay demos</p><p>Grabá la primera con el grabador, subila a Drive y sumá su ficha a <code>data/demos.json</code>.</p><a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a></div>`;
+    } else {
+      html += `<div class="demo-grid">${list.map((x, i) => `
+        <article class="demo-card">
+          <button class="demo-player" data-drive="${esc(x.driveId)}" aria-label="Reproducir ${esc(x.title)}">
+            <span class="demo-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg></span>
+            ${x.duration ? `<span class="demo-dur">${esc(x.duration)}</span>` : ''}
+          </button>
+          <div class="demo-body">
+            <div class="demo-tags"><span class="badge badge-neutral">${esc((p[x.platform] || {}).name || x.platform)}</span>${x.jira ? `<span class="badge badge-neutral">${esc(x.jira)}</span>` : ''}</div>
+            <h3 class="demo-title">${esc(x.title)}</h3>
+            ${x.description ? `<p class="demo-desc">${esc(x.description)}</p>` : ''}
+            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><a href="https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view" target="_blank" rel="noopener">Abrir en Drive</a></div>
+          </div>
+        </article>`).join('')}</div>`;
+    }
+    html += card('Cómo se suma una demo', `<ol class="v2-steps">
+      <li><strong>Grabar</strong><p>Abrí el <a href="grabador/" target="_blank" rel="noopener">grabador</a>, elegí cámara y micrófono y compartí <em>Pantalla completa</em> para que la burbuja de cámara salga en el video. Funciona en Chrome y Edge de escritorio.</p></li>
+      <li><strong>Descargar y subir</strong><p>Descargá el video y subilo a la carpeta de demos en Drive. Compartilo como «Cualquier persona de Growlat con el link», con permiso de lector.</p></li>
+      <li><strong>Publicar</strong><p>En el grabador, pegá el link de Drive y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
+    </ol><p class="v2-note">Los videos no se suben al repo: GitHub Pages limita el peso de los archivos y del sitio. Para verlos embebidos hay que tener la sesión de Google de Growlat abierta.</p>`);
+    return html;
+  },
+
   changelog() {
     return header('Recursos', 'Changelog', 'Versionado SemVer. Cada publicación suma una entrada.') +
       STATE.site.changelog.map(e => card(`v${e.version}`, `<ul class="v2-list">${e.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`, `<span class="v2-muted">${esc(e.date)}</span>`)).join('');
@@ -324,6 +354,12 @@ async function render() {
   const title = (STATE.components[slug] || STATE.cases[slug] || STATE.site.foundations.find(f => f.slug === slug) || (STATE.site.architecture || []).find(a => a.slug === slug) || {}).title;
   document.title = title ? `${title} · BREW Design System` : 'BREW Design System';
   $('#main').scrollTop = 0;
+  page.querySelectorAll('.demo-player').forEach(b => b.addEventListener('click', () => {
+    const f = document.createElement('iframe');
+    f.className = 'demo-frame'; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
+    f.src = `https://drive.google.com/file/d/${encodeURIComponent(b.dataset.drive)}/preview`;
+    f.title = b.getAttribute('aria-label'); b.replaceWith(f);
+  }));
   await hydrateFragments(page);
 }
 
@@ -337,6 +373,7 @@ async function render() {
     const slugs = site.componentGroups.flatMap(g => g.items);
     const list = await Promise.all(slugs.map(s => getJSON(`data/components/${s}.json`).catch(() => null)));
     list.filter(Boolean).forEach(c => STATE.components[c.slug] = c);
+    STATE.demos = await getJSON('data/demos.json').catch(() => null);
     const cases = await Promise.all((site.cases || []).map(x => getJSON(`data/cases/${x.slug}.json`).catch(() => null)));
     cases.filter(Boolean).forEach(c => STATE.cases[c.slug] = c);
     $('#siteVersion').textContent = 'v' + site.version;

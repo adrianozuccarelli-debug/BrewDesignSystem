@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Grabador de demos · BREW Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Grabador de demos (MVP). Pantalla + cámara + micrófono, sin límite de tiempo.
+   Todo pasa en el navegador: el video no sale de la computadora hasta que lo subís a Drive.
+   Tokens BREW DS; el color de marca sigue a la plataforma elegida en el sitio. */
+:root{
+  color-scheme:light;
+  --bg:#F5F5F7; --card:#FFFFFF; --border:#E5E5EA; --border-sub:#F0F0F2;
+  --fg:#424242; --fg2:#6B6B72; --fg3:#AEAEB2; --fg-strong:#2C2C2E; --nav:#0E1721;
+  --brand:#039F73; --brand-hover:#027A59; --brand-50:#F0FDF4; --brand-100:#DCFCE7;
+  --err:#DC2626; --err-bg:#FEF2F2; --err-bd:#FECACA; --err-fg:#991B1B;
+  --warn-bg:#FFFBEB; --warn-bd:#FDE68A; --warn-fg:#92400E;
+  --info-bg:#EFF6FF; --info-bd:#BFDBFE; --info-fg:#1E40AF;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-body:"Poppins","Segoe UI",system-ui,sans-serif;
+  --r-sm:4px; --r-md:8px; --r-lg:12px;
+}
+:root.app{ --brand:#6D2FE6; --brand-hover:#5A25BF; --brand-50:#F5F3FF; --brand-100:#EDE9FE; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;min-height:100vh}
+a{color:var(--brand)}
+.wrap{max-width:880px;margin:0 auto;padding:32px 20px 64px;display:flex;flex-direction:column;gap:20px}
+.eyebrow{font-family:var(--f-display);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+h1{font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--fg-strong);letter-spacing:-.02em;line-height:1.15;margin:6px 0 8px}
+.lead{color:var(--fg2);max-width:640px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.card-h{padding:14px 20px;border-bottom:1px solid var(--border-sub);font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--fg-strong);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-b{padding:20px}
+.grid{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.cam-prev{width:220px;height:220px;border-radius:50%;overflow:hidden;background:var(--nav);position:relative;display:grid;place-items:center;color:var(--fg3);font-size:12px;text-align:center}
+.cam-prev video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.fields{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.label{font-size:12px;font-weight:500;color:var(--fg)}
+.hint{font-size:12px;color:var(--fg2)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=url],input[type=date]{height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-sm);font:inherit;font-size:14px;color:var(--fg);background:#fff;min-width:0;width:100%}
+select:focus,input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-100)}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;user-select:none}
+.switch input{appearance:none;width:32px;height:18px;border-radius:9px;background:var(--fg3);position:relative;cursor:pointer;transition:background .15s;flex:none}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked{background:var(--brand)}
+.switch input:checked::after{transform:translateX(14px)}
+.meter{height:6px;border-radius:3px;background:var(--border-sub);overflow:hidden;flex:1;min-width:80px}
+.meter i{display:block;height:100%;width:0;background:var(--brand);transition:width 80ms linear}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+.seg button{border:0;background:#fff;padding:0 14px;height:34px;font:inherit;font-size:12px;font-weight:500;color:var(--fg2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed=true]{background:var(--brand-50);color:var(--brand);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:var(--r-sm);font:inherit;font-size:12px;font-weight:600;border:1px solid transparent;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn-secondary{background:#fff;border-color:var(--border);color:var(--fg)}
+.btn-secondary:hover:not(:disabled){background:var(--bg)}
+.btn-danger{background:var(--err);border-color:var(--err);color:#fff}
+.btn-rec::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.alert{border:1px solid;border-radius:var(--r-md);padding:10px 14px;font-size:12px;line-height:1.5}
+.alert-info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info-fg)}
+.alert-warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-fg)}
+.alert-err{background:var(--err-bg);border-color:var(--err-bd);color:var(--err-fg)}
+.hidden{display:none!important}
+.status{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.timer{font-family:var(--f-display);font-size:32px;font-weight:700;color:var(--fg-strong);font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--err);animation:pulse 1.2s ease-in-out infinite}
+.paused .dot{background:var(--fg3);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.countdown{position:fixed;inset:0;background:rgba(14,23,33,.72);display:grid;place-items:center;font-family:var(--f-display);font-size:120px;font-weight:700;color:#fff;z-index:10}
+video.result{width:100%;border-radius:var(--r-md);background:var(--nav);max-height:480px}
+.meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--fg2)}
+.meta b{color:var(--fg);font-weight:600}
+.steps{display:flex;flex-direction:column;gap:10px;counter-reset:s;list-style:none}
+.steps li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:14px}
+.steps li::before{counter-increment:s;content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--brand-50);color:var(--brand);font-family:var(--f-display);font-weight:700;font-size:12px;display:grid;place-items:center}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.form2{grid-template-columns:1fr}}
+.form2 .full{grid-column:1/-1}
+pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:14px;font-size:12px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.small{font-size:12px;color:var(--fg2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <p class="eyebrow">BREW DS · Herramientas</p>
+      <h1>Grabador de demos</h1>
+      <p class="lead">Grabá la pantalla con tu cámara y tu micrófono, sin límite de tiempo. El video queda en tu computadora: lo descargás, lo subís a Drive y lo sumás a la página de Demos.</p>
+    </div>
+    <a class="btn btn-secondary" href="../#/demos">Ver demos</a>
+  </div>
+
+  <div id="unsupported" class="alert alert-err hidden">Este navegador no permite grabar la pantalla. Usá Chrome o Edge de escritorio.</div>
+  <div id="error" class="alert alert-err hidden"></div>
+
+  <!-- 1. Configuración -->
+  <section class="card" id="setup">
+    <div class="card-h">Antes de grabar</div>
+    <div class="card-b grid">
+      <div class="cam-prev" id="camPrev"><span id="camPrevLabel">Cámara apagada</span><video id="camVideo" autoplay muted playsinline></video></div>
+      <div class="fields">
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="camOn" checked> Cámara</label>
+          <select id="camSel" aria-label="Elegir cámara"></select>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="micOn" checked> Micrófono</label>
+          <div class="row"><select id="micSel" aria-label="Elegir micrófono" style="flex:1"></select><div class="meter" title="Nivel del micrófono"><i id="micLevel"></i></div></div>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="sysOn"> Sonido de la pantalla</label>
+          <span class="hint">Para que se escuche lo que suena en la pestaña o en la computadora. Chrome te pide marcarlo también al elegir qué compartir.</span>
+        </div>
+        <div class="field">
+          <span class="label">Calidad</span>
+          <div class="seg" role="group" aria-label="Calidad">
+            <button type="button" data-q="720" aria-pressed="true">720p · más liviano</button>
+            <button type="button" data-q="1080" aria-pressed="false">1080p</button>
+          </div>
+        </div>
+        <div class="alert alert-info" id="camTip">Con la cámara prendida, compartí <b>Pantalla completa</b>: la burbuja de cámara flota sobre todo y sale en el video. Si compartís solo una pestaña o una ventana, la cámara no aparece.</div>
+        <div class="row"><button class="btn btn-primary" id="pickBtn">Elegir qué compartir</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Listo para grabar / grabando -->
+  <section class="card hidden" id="live">
+    <div class="card-h"><span id="liveTitle">Listo para grabar</span><span class="small" id="liveSource"></span></div>
+    <div class="card-b" style="display:flex;flex-direction:column;gap:16px">
+      <div class="status" id="statusRow">
+        <span class="dot hidden" id="recDot"></span>
+        <span class="timer" id="timer">00:00</span>
+        <span class="small" id="sizeLbl"></span>
+      </div>
+      <p class="small" id="liveHint">Se abre una burbuja flotante con la cámara y los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.</p>
+      <div class="row">
+        <button class="btn btn-primary btn-rec" id="startBtn">Empezar a grabar</button>
+        <button class="btn btn-secondary hidden" id="pauseBtn">Pausar</button>
+        <button class="btn btn-danger hidden" id="stopBtn">Terminar</button>
+        <button class="btn btn-secondary" id="cancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Resultado -->
+  <section class="card hidden" id="done">
+    <div class="card-h">Tu grabación</div>
+    <div class="card-b" style="display:flex;flex-direction:column;gap:16px">
+      <video class="result" id="result" controls playsinline></video>
+      <div class="meta"><span>Duración <b id="rDur"></b></span><span>Peso <b id="rSize"></b></span><span>Formato <b id="rFmt"></b></span></div>
+      <div class="field"><label class="label" for="fileName">Nombre del archivo</label><input type="text" id="fileName"></div>
+      <div class="row">
+        <button class="btn btn-primary" id="dlBtn">Descargar</button>
+        <a class="btn btn-secondary" id="driveBtn" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener">Abrir carpeta de Drive</a>
+        <button class="btn btn-secondary" id="againBtn">Grabar otra</button>
+      </div>
+      <div class="alert alert-warn hidden" id="formatWarn">Este navegador grabó en WebM. Drive lo reproduce, pero si alguien lo descarga y no lo puede abrir, convertilo a MP4.</div>
+    </div>
+  </section>
+
+  <!-- 4. Publicar en Demos -->
+  <section class="card hidden" id="publish">
+    <div class="card-h">Sumarlo a la página de Demos</div>
+    <div class="card-b" style="display:flex;flex-direction:column;gap:16px">
+      <ol class="steps">
+        <li><span>Subí el archivo a la carpeta de demos en Drive.</span></li>
+        <li><span>Compartilo como <b>Cualquier persona de Growlat con el link</b> (Lector), así se ve embebido en el sitio.</span></li>
+        <li><span>Copiá el link, completá los datos y copiá la ficha. Pegala en <code>data/demos.json</code> o pedile a Claude en el proyecto Agente DS: «Publicá esta demo».</span></li>
+      </ol>
+      <div class="form2">
+        <div class="field full"><label class="label" for="dTitle">Título</label><input type="text" id="dTitle" placeholder="Ej.: Exportar segmentos estáticos"></div>
+        <div class="field"><label class="label" for="dPlat">Plataforma</label><select id="dPlat"><option value="conversations">Growlat Conversations</option><option value="app">Growlat App</option></select></div>
+        <div class="field"><label class="label" for="dJira">Ticket de Jira</label><input type="text" id="dJira" placeholder="Ej.: MID-2380"></div>
+        <div class="field full"><label class="label" for="dLink">Link de Drive</label><input type="url" id="dLink" placeholder="https://drive.google.com/file/d/…/view"></div>
+        <div class="field full"><label class="label" for="dDesc">Qué muestra (opcional)</label><input type="text" id="dDesc" placeholder="Una línea: qué funcionalidad y para quién"></div>
+      </div>
+      <div id="linkErr" class="alert alert-err hidden">El link no parece de un archivo de Drive. Tiene que verse como drive.google.com/file/d/…</div>
+      <pre class="code" id="snippet"></pre>
+      <div class="row"><button class="btn btn-primary" id="copyBtn">Copiar ficha</button><span class="small" id="copyOk"></span></div>
+    </div>
+  </section>
+</div>
+
+<div class="countdown hidden" id="countdown">3</div>
+
+<script>
+/* ─── Estado ─────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const S = { cam: null, mic: null, display: null, mixed: null, rec: null, chunks: [], bytes: 0,
+  quality: 720, audioCtx: null, pip: null, started: 0, pausedMs: 0, pausedAt: 0, tick: null,
+  blob: null, url: null, ext: 'webm', mime: '', saved: false, meterRaf: 0 };
+
+/* Plataforma del sitio → color de marca */
+try { if (localStorage.getItem('brew-platform') === 'app') { document.documentElement.classList.add('app'); $('dPlat').value = 'app'; } } catch (e) {}
+
+if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
+  $('unsupported').classList.remove('hidden'); $('pickBtn').disabled = true;
+}
+
+const showError = msg => { const e = $('error'); e.textContent = msg; e.classList.toggle('hidden', !msg); };
+const fmtTime = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+  return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
+const fmtSize = b => b > 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
+const stopStream = s => s && s.getTracks().forEach(t => t.stop());
+
+/* ─── Dispositivos ───────────────────────────────────────── */
+async function listDevices() {
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const fill = (sel, kind, cur) => {
+    const list = devs.filter(d => d.kind === kind);
+    sel.innerHTML = list.map((d, i) => `<option value="${d.deviceId}">${d.label || (kind === 'videoinput' ? 'Cámara ' : 'Micrófono ') + (i + 1)}</option>`).join('');
+    if (cur && list.some(d => d.deviceId === cur)) sel.value = cur;
+  };
+  fill($('camSel'), 'videoinput', S.cam && S.cam.getVideoTracks()[0]?.getSettings().deviceId);
+  fill($('micSel'), 'audioinput', S.mic && S.mic.getAudioTracks()[0]?.getSettings().deviceId);
+}
+
+async function openCam() {
+  stopStream(S.cam); S.cam = null;
+  if (!$('camOn').checked) { $('camVideo').srcObject = null; $('camPrevLabel').textContent = 'Cámara apagada'; $('camSel').disabled = true; return; }
+  $('camSel').disabled = false;
+  try {
+    const id = $('camSel').value;
+    S.cam = await navigator.mediaDevices.getUserMedia({ video: { deviceId: id ? { exact: id } : undefined, width: { ideal: 640 }, height: { ideal: 640 } } });
+    $('camVideo').srcObject = S.cam; $('camPrevLabel').textContent = '';
+    showError('');
+  } catch (e) {
+    $('camPrevLabel').textContent = 'Sin acceso a la cámara';
+    showError('No pudimos usar la cámara. Revisá el permiso en el candado de la barra de direcciones o apagala para grabar sin cámara.');
+  }
+}
+
+async function openMic() {
+  stopStream(S.mic); S.mic = null; cancelAnimationFrame(S.meterRaf); $('micLevel').style.width = '0';
+  if (!$('micOn').checked) { $('micSel').disabled = true; return; }
+  $('micSel').disabled = false;
+  try {
+    const id = $('micSel').value;
+    S.mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true } });
+    const ctx = audioCtx(), an = ctx.createAnalyser(); an.fftSize = 512;
+    ctx.createMediaStreamSource(S.mic).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => { an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128));
+      $('micLevel').style.width = Math.min(100, p / 128 * 220) + '%'; S.meterRaf = requestAnimationFrame(loop); };
+    loop();
+  } catch (e) {
+    showError('No pudimos usar el micrófono. Revisá el permiso en el candado de la barra de direcciones.');
+  }
+}
+function audioCtx() { if (!S.audioCtx || S.audioCtx.state === 'closed') S.audioCtx = new AudioContext(); return S.audioCtx; }
+
+$('camOn').addEventListener('change', () => { openCam(); $('camTip').classList.toggle('hidden', !$('camOn').checked); });
+$('micOn').addEventListener('change', openMic);
+$('camSel').addEventListener('change', openCam);
+$('micSel').addEventListener('change', openMic);
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  S.quality = +b.dataset.q;
+}));
+
+(async () => { if ($('pickBtn').disabled) return; await openCam(); await openMic(); await listDevices().catch(() => {}); })();
+navigator.mediaDevices?.addEventListener?.('devicechange', () => listDevices().catch(() => {}));
+
+/* ─── 1. Elegir qué compartir ────────────────────────────── */
+$('pickBtn').addEventListener('click', async () => {
+  showError('');
+  const h = S.quality, w = Math.round(h * 16 / 9);
+  try {
+    S.display = await navigator.mediaDevices.getDisplayMedia({
+      video: { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 }, displaySurface: $('camOn').checked ? 'monitor' : 'browser' },
+      audio: $('sysOn').checked ? { suppressLocalAudioPlayback: false } : false,
+      selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include', monitorTypeSurfaces: 'include'
+    });
+  } catch (e) {
+    if (e.name !== 'NotAllowedError') showError('No se pudo compartir la pantalla: ' + e.message);
+    return;
+  }
+  const v = S.display.getVideoTracks()[0];
+  const surf = v.getSettings().displaySurface;
+  const names = { monitor: 'Pantalla completa', window: 'Una ventana', browser: 'Una pestaña' };
+  $('liveSource').textContent = 'Compartiendo: ' + (names[surf] || 'pantalla');
+  if ($('camOn').checked && surf && surf !== 'monitor') showError('Compartiste ' + (names[surf] || '').toLowerCase() + ': la burbuja de cámara no va a salir en el video. Cancelá y elegí Pantalla completa si la querés.');
+  if ($('sysOn').checked && !S.display.getAudioTracks().length) showError('No llegó el sonido de la pantalla: al elegir qué compartir hay que marcar «Compartir audio». La grabación sigue solo con el micrófono.');
+  v.addEventListener('ended', () => { if (S.rec && S.rec.state !== 'inactive') stopRec(); else cancelLive(); });
+  $('setup').classList.add('hidden'); $('live').classList.remove('hidden');
+  $('liveTitle').textContent = 'Listo para grabar'; $('timer').textContent = '00:00'; $('sizeLbl').textContent = '';
+});
+
+/* ─── 2. Grabar ──────────────────────────────────────────── */
+function pickMime() {
+  const opts = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,opus', 'video/mp4',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return opts.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+
+function buildStream() {
+  const tracks = [S.display.getVideoTracks()[0]];
+  const sys = S.display.getAudioTracks()[0], mic = S.mic && S.mic.getAudioTracks()[0];
+  if (sys && mic) {
+    const ctx = audioCtx(), dest = ctx.createMediaStreamDestination();
+    ctx.createMediaStreamSource(new MediaStream([sys])).connect(dest);
+    ctx.createMediaStreamSource(new MediaStream([mic])).connect(dest);
+    tracks.push(dest.stream.getAudioTracks()[0]);
+  } else if (sys || mic) tracks.push(sys || mic);
+  return new MediaStream(tracks);
+}
+
+$('startBtn').addEventListener('click', async () => {
+  showError('');
+  audioCtx().resume();
+  await openPip(); // necesita el clic del usuario
+  await countdown();
+  if (!S.display || S.display.getVideoTracks()[0].readyState === 'ended') return;
+  S.mime = pickMime(); S.ext = S.mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+  S.chunks = []; S.bytes = 0; S.pausedMs = 0; S.saved = false;
+  S.rec = new MediaRecorder(buildStream(), { mimeType: S.mime || undefined,
+    videoBitsPerSecond: S.quality === 1080 ? 3_000_000 : 1_500_000, audioBitsPerSecond: 128_000 });
+  S.rec.ondataavailable = e => { if (e.data.size) { S.chunks.push(e.data); S.bytes += e.data.size; } };
+  S.rec.onstop = finish;
+  S.rec.start(1000);
+  S.started = performance.now();
+  S.tick = setInterval(updateTimer, 250);
+  $('liveTitle').textContent = 'Grabando';
+  $('liveHint').textContent = 'Podés pausar o terminar desde la burbuja, desde acá o con «Dejar de compartir» de Chrome.';
+  ['pauseBtn', 'stopBtn'].forEach(id => $(id).classList.remove('hidden'));
+  ['startBtn', 'cancelBtn'].forEach(id => $(id).classList.add('hidden'));
+  $('recDot').classList.remove('hidden');
+  syncPip();
+});
+
+function elapsed() {
+  const now = S.pausedAt || performance.now();
+  return now - S.started - S.pausedMs;
+}
+function updateTimer() {
+  const t = fmtTime(elapsed());
+  $('timer').textContent = t; $('sizeLbl').textContent = fmtSize(S.bytes);
+  if (S.pip) { const el = S.pip.document.getElementById('pTimer'); if (el) el.textContent = t; }
+}
+
+function togglePause() {
+  if (!S.rec) return;
+  if (S.rec.state === 'recording') { S.rec.pause(); S.pausedAt = performance.now(); }
+  else if (S.rec.state === 'paused') { S.rec.resume(); S.pausedMs += performance.now() - S.pausedAt; S.pausedAt = 0; }
+  const paused = S.rec.state === 'paused';
+  $('pauseBtn').textContent = paused ? 'Seguir' : 'Pausar';
+  $('liveTitle').textContent = paused ? 'En pausa' : 'Grabando';
+  $('statusRow').classList.toggle('paused', paused);
+  syncPip(); updateTimer();
+}
+$('pauseBtn').addEventListener('click', togglePause);
+
+function stopRec() {
+  if (S.rec && S.rec.state !== 'inactive') { if (S.rec.state === 'paused') { S.pausedMs += performance.now() - S.pausedAt; S.pausedAt = 0; } S.rec.stop(); }
+}
+$('stopBtn').addEventListener('click', stopRec);
+
+function cleanupLive() {
+  clearInterval(S.tick);
+  stopStream(S.display); S.display = null;
+  closePip();
+  $('recDot').classList.add('hidden'); $('statusRow').classList.remove('paused');
+  ['pauseBtn', 'stopBtn'].forEach(id => $(id).classList.add('hidden'));
+  ['startBtn', 'cancelBtn'].forEach(id => $(id).classList.remove('hidden'));
+  $('pauseBtn').textContent = 'Pausar';
+  $('liveHint').textContent = 'Se abre una burbuja flotante con la cámara y los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.';
+}
+function cancelLive() { cleanupLive(); $('live').classList.add('hidden'); $('setup').classList.remove('hidden'); }
+$('cancelBtn').addEventListener('click', cancelLive);
+
+function countdown() {
+  return new Promise(res => {
+    let n = 3; const el = $('countdown'); el.textContent = n; el.classList.remove('hidden');
+    const p = S.pip && S.pip.document.getElementById('pCount'); if (p) { p.textContent = n; p.hidden = false; }
+    const id = setInterval(() => {
+      n--; if (n > 0) { el.textContent = n; if (p) p.textContent = n; return; }
+      clearInterval(id); el.classList.add('hidden'); if (p) p.hidden = true; res();
+    }, 1000);
+  });
+}
+
+/* ─── Burbuja flotante (Document Picture-in-Picture) ─────── */
+const PIP_CSS = `*{box-sizing:border-box;margin:0}body{font-family:Poppins,system-ui,sans-serif;background:#0E1721;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100vh;overflow:hidden;padding:10px}
+.bub{width:min(78vw,72vh);aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative;background:#2C2C2E;flex:none;box-shadow:0 0 0 3px var(--b)}
+.bub video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.bar{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 6px 4px 12px}
+.t{font-family:"Space Grotesk",monospace;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;min-width:48px}
+.d{width:8px;height:8px;border-radius:50%;background:#DC2626;animation:p 1.2s infinite}.paused .d{background:#AEAEB2;animation:none}
+@keyframes p{50%{opacity:.35}}
+button{border:0;border-radius:999px;height:28px;padding:0 12px;font:600 12px Poppins,system-ui,sans-serif;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+button.stop{background:#DC2626}
+.cd{position:fixed;inset:0;display:grid;place-items:center;font:700 72px "Space Grotesk",sans-serif;background:rgba(14,23,33,.7)}
+.nocam .bub{display:none}`;
+
+async function openPip() {
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
+  const cam = $('camOn').checked && S.cam;
+  if ('documentPictureInPicture' in window) {
+    try {
+      S.pip = await documentPictureInPicture.requestWindow({ width: cam ? 260 : 300, height: cam ? 320 : 80 });
+      const d = S.pip.document;
+      d.head.innerHTML = `<title>Grabando · BREW</title><style>${PIP_CSS}</style>`;
+      d.body.style.setProperty('--b', brand);
+      d.body.className = cam ? '' : 'nocam';
+      d.body.innerHTML = `<div class="bub"><video id="pv" autoplay muted playsinline></video></div>
+        <div class="bar" id="pBar"><span class="d"></span><span class="t" id="pTimer">00:00</span><button id="pPause">Pausar</button><button class="stop" id="pStop">Terminar</button></div>
+        <div class="cd" id="pCount" hidden>3</div>`;
+      if (cam) d.getElementById('pv').srcObject = S.cam;
+      d.getElementById('pPause').onclick = togglePause;
+      d.getElementById('pStop').onclick = stopRec;
+      S.pip.addEventListener('pagehide', () => { S.pip = null; });
+      return;
+    } catch (e) { S.pip = null; }
+  }
+  // Alternativa: picture-in-picture del video de la cámara (Safari, Firefox con permiso)
+  if (cam && document.pictureInPictureEnabled) { try { await $('camVideo').requestPictureInPicture(); } catch (e) {} }
+}
+function syncPip() {
+  if (!S.pip) return; const d = S.pip.document, st = S.rec && S.rec.state;
+  d.getElementById('pBar')?.classList.toggle('paused', st === 'paused');
+  const b = d.getElementById('pPause'); if (b) b.textContent = st === 'paused' ? 'Seguir' : 'Pausar';
+}
+function closePip() {
+  if (S.pip) { S.pip.close(); S.pip = null; }
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+}
+
+/* ─── 3. Resultado ───────────────────────────────────────── */
+function finish() {
+  const dur = elapsed();
+  cleanupLive();
+  S.blob = new Blob(S.chunks, { type: (S.mime || 'video/webm').split(';')[0] });
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.url = URL.createObjectURL(S.blob);
+  $('result').src = S.url;
+  $('rDur').textContent = fmtTime(dur); $('rSize').textContent = fmtSize(S.blob.size); $('rFmt').textContent = S.ext.toUpperCase();
+  $('formatWarn').classList.toggle('hidden', S.ext !== 'webm');
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  $('fileName').value = `demo-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  $('live').classList.add('hidden'); $('done').classList.remove('hidden'); $('publish').classList.remove('hidden');
+  S.durLabel = fmtTime(dur);
+  renderSnippet();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('dlBtn').addEventListener('click', () => {
+  if (!S.blob) return;
+  const name = ($('fileName').value.trim() || 'demo').replace(/[^\p{L}\p{N} ._-]/gu, '') + '.' + S.ext;
+  const a = document.createElement('a'); a.href = S.url; a.download = name; a.click();
+  S.saved = true;
+});
+$('againBtn').addEventListener('click', () => {
+  if (S.blob && !S.saved && !confirm('Todavía no descargaste esta grabación. ¿Descartarla?')) return;
+  S.blob = null; $('result').removeAttribute('src');
+  $('done').classList.add('hidden'); $('publish').classList.add('hidden'); $('setup').classList.remove('hidden');
+  openCam();
+});
+window.addEventListener('beforeunload', e => {
+  if ((S.blob && !S.saved) || (S.rec && S.rec.state !== 'inactive')) { e.preventDefault(); e.returnValue = ''; }
+});
+
+/* ─── 4. Ficha para data/demos.json ──────────────────────── */
+const driveId = url => { const m = String(url).match(/\/file\/d\/([\w-]{10,})/) || String(url).match(/[?&]id=([\w-]{10,})/); return m ? m[1] : null; };
+function renderSnippet() {
+  const link = $('dLink').value.trim(), id = driveId(link);
+  $('linkErr').classList.toggle('hidden', !link || !!id);
+  const entry = { title: $('dTitle').value.trim() || 'Título de la demo', platform: $('dPlat').value,
+    jira: $('dJira').value.trim().toUpperCase(), driveId: id || 'ID_DEL_ARCHIVO',
+    date: new Date().toISOString().slice(0, 10), duration: S.durLabel || '', description: $('dDesc').value.trim() };
+  $('snippet').textContent = JSON.stringify(entry, null, 2);
+}
+['dTitle', 'dPlat', 'dJira', 'dLink', 'dDesc'].forEach(id => $(id).addEventListener('input', renderSnippet));
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('snippet').textContent + ','); $('copyOk').textContent = 'Copiada.'; }
+  catch (e) { $('copyOk').textContent = 'No se pudo copiar: seleccioná el texto a mano.'; }
+  setTimeout(() => $('copyOk').textContent = '', 2500);
+});
+
+/* Carpeta de Drive configurada en data/demos.json */
+fetch('../data/demos.json', { cache: 'no-cache' }).then(r => r.json()).then(d => { if (d.driveFolder) $('driveBtn').href = d.driveFolder; }).catch(() => {});
+</script>
+</body>
+</html>
