@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.7.0 — 2026-12-09
+- **Grabador de demos**: la cámara ahora se **incrusta en el video por software**, compositando pantalla + cámara en un `canvas` y grabando ese canvas. La burbuja de cámara sale **siempre** en la grabación —en cualquier navegador y aunque compartas una sola pestaña o ventana—, sin depender del Document Picture-in-Picture. La ventanita flotante de Chrome/Edge queda solo como controles.
+
 ## 2.6.0 — 2026-12-09
 - Nueva página **Demos de producto** (`#/demos`): galería de videos guardados en Drive, con plataforma, ticket de Jira y duración. El video se carga recién al darle play.
 - Nuevo **grabador de demos** (`grabador/`): pantalla, cámara y micrófono sin límite de tiempo, con burbuja de cámara flotante (Document Picture-in-Picture), pausa y descarga en MP4 (WebM donde el navegador no graba MP4). Genera la ficha para `data/demos.json`.

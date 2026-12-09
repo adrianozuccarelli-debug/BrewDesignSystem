@@ -128,7 +128,7 @@ pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:1
             <button type="button" data-q="1080" aria-pressed="false">1080p</button>
           </div>
         </div>
-        <div class="alert alert-info" id="camTip">Con la cámara prendida, compartí <b>Pantalla completa</b>: la burbuja de cámara flota sobre todo y sale en el video. Si compartís solo una pestaña o una ventana, la cámara no aparece.</div>
+        <div class="alert alert-info" id="camTip">La cámara se incrusta en el video automáticamente, como una burbuja abajo a la derecha. Da igual si compartís <b>pantalla completa</b>, una ventana o una pestaña: la cámara sale siempre, en cualquier navegador.</div>
         <div class="row"><button class="btn btn-primary" id="pickBtn">Elegir qué compartir</button></div>
       </div>
     </div>
@@ -143,7 +143,7 @@ pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:1
         <span class="timer" id="timer">00:00</span>
         <span class="small" id="sizeLbl"></span>
       </div>
-      <p class="small" id="liveHint">Se abre una burbuja flotante con la cámara y los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.</p>
+      <p class="small" id="liveHint">La cámara se incrusta en el video (burbuja abajo a la derecha). En Chrome y Edge se abre además una ventanita flotante con los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.</p>
       <div class="row">
         <button class="btn btn-primary btn-rec" id="startBtn">Empezar a grabar</button>
         <button class="btn btn-secondary hidden" id="pauseBtn">Pausar</button>
@@ -278,7 +278,7 @@ $('pickBtn').addEventListener('click', async () => {
   const h = S.quality, w = Math.round(h * 16 / 9);
   try {
     S.display = await navigator.mediaDevices.getDisplayMedia({
-      video: { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 }, displaySurface: $('camOn').checked ? 'monitor' : 'browser' },
+      video: { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } },
       audio: $('sysOn').checked ? { suppressLocalAudioPlayback: false } : false,
       selfBrowserSurface: 'exclude', surfaceSwitching: 'include', systemAudio: 'include', monitorTypeSurfaces: 'include'
     });
@@ -290,7 +290,6 @@ $('pickBtn').addEventListener('click', async () => {
   const surf = v.getSettings().displaySurface;
   const names = { monitor: 'Pantalla completa', window: 'Una ventana', browser: 'Una pestaña' };
   $('liveSource').textContent = 'Compartiendo: ' + (names[surf] || 'pantalla');
-  if ($('camOn').checked && surf && surf !== 'monitor') showError('Compartiste ' + (names[surf] || '').toLowerCase() + ': la burbuja de cámara no va a salir en el video. Cancelá y elegí Pantalla completa si la querés.');
   if ($('sysOn').checked && !S.display.getAudioTracks().length) showError('No llegó el sonido de la pantalla: al elegir qué compartir hay que marcar «Compartir audio». La grabación sigue solo con el micrófono.');
   v.addEventListener('ended', () => { if (S.rec && S.rec.state !== 'inactive') stopRec(); else cancelLive(); });
   $('setup').classList.add('hidden'); $('live').classList.remove('hidden');
@@ -304,15 +303,73 @@ function pickMime() {
   return opts.find(m => MediaRecorder.isTypeSupported(m)) || '';
 }
 
-function buildStream() {
-  const tracks = [S.display.getVideoTracks()[0]];
+function buildAudio() {
   const sys = S.display.getAudioTracks()[0], mic = S.mic && S.mic.getAudioTracks()[0];
   if (sys && mic) {
     const ctx = audioCtx(), dest = ctx.createMediaStreamDestination();
     ctx.createMediaStreamSource(new MediaStream([sys])).connect(dest);
     ctx.createMediaStreamSource(new MediaStream([mic])).connect(dest);
-    tracks.push(dest.stream.getAudioTracks()[0]);
-  } else if (sys || mic) tracks.push(sys || mic);
+    return dest.stream.getAudioTracks()[0];
+  }
+  return sys || mic || null;
+}
+
+/* Compositor: dibuja pantalla + burbuja de cámara en un canvas y graba ESE canvas,
+   así la cámara queda incrustada en el video en cualquier navegador y aunque se
+   comparta una sola pestaña o ventana (no depende del Picture-in-Picture). */
+function feed(stream) {
+  const v = document.createElement('video');
+  v.srcObject = stream; v.muted = true; v.autoplay = true; v.playsInline = true;
+  v.style.cssText = 'position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+  document.body.appendChild(v); v.play().catch(() => {});
+  return v;
+}
+function startCompositor() {
+  const set = S.display.getVideoTracks()[0].getSettings();
+  const W = set.width || Math.round(S.quality * 16 / 9), H = set.height || S.quality;
+  const cvs = S.canvas = document.createElement('canvas'); cvs.width = W; cvs.height = H;
+  const ctx = cvs.getContext('2d', { alpha: false });
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim() || '#039F73';
+  S.feedScreen = feed(S.display);
+  S.feedCam = S.cam ? feed(S.cam) : null;
+  S.drawing = true;
+  const draw = () => {
+    if (!S.drawing) return;
+    S.drawRaf = requestAnimationFrame(draw);
+    const sv = S.feedScreen; if (sv && sv.videoWidth) ctx.drawImage(sv, 0, 0, W, H);
+    const cv = S.feedCam;
+    if (cv && cv.videoWidth) {
+      const d = Math.round(Math.min(W, H) * 0.26), m = Math.round(d * 0.16);
+      const x = W - m - d, y = H - m - d, r = d / 2, cx = x + r, cy = y + r;
+      const side = Math.min(cv.videoWidth, cv.videoHeight);
+      const sx = (cv.videoWidth - side) / 2, sy = (cv.videoHeight - side) / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.closePath(); ctx.clip();
+      ctx.translate(x + d, y); ctx.scale(-1, 1);            // espejado, como el preview
+      ctx.drawImage(cv, sx, sy, side, side, 0, 0, d, d);
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, 7);
+      ctx.lineWidth = Math.max(3, Math.round(d * 0.03)); ctx.strokeStyle = brand; ctx.stroke();
+      ctx.restore();
+    }
+  };
+  draw();
+  S.canvasStream = cvs.captureStream(30);
+  return S.canvasStream.getVideoTracks()[0];
+}
+function stopCompositor() {
+  S.drawing = false; cancelAnimationFrame(S.drawRaf);
+  stopStream(S.canvasStream); S.canvasStream = null;
+  [S.feedScreen, S.feedCam].forEach(v => { if (v) { v.srcObject = null; v.remove(); } });
+  S.feedScreen = S.feedCam = S.canvas = null;
+}
+function buildStream() {
+  const useCam = $('camOn').checked && S.cam;
+  const videoTrack = useCam ? startCompositor() : S.display.getVideoTracks()[0];
+  const tracks = [videoTrack];
+  const audio = buildAudio();
+  if (audio) tracks.push(audio);
   return new MediaStream(tracks);
 }
 
@@ -368,13 +425,14 @@ $('stopBtn').addEventListener('click', stopRec);
 
 function cleanupLive() {
   clearInterval(S.tick);
+  stopCompositor();
   stopStream(S.display); S.display = null;
   closePip();
   $('recDot').classList.add('hidden'); $('statusRow').classList.remove('paused');
   ['pauseBtn', 'stopBtn'].forEach(id => $(id).classList.add('hidden'));
   ['startBtn', 'cancelBtn'].forEach(id => $(id).classList.remove('hidden'));
   $('pauseBtn').textContent = 'Pausar';
-  $('liveHint').textContent = 'Se abre una burbuja flotante con la cámara y los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.';
+  $('liveHint').textContent = 'La cámara se incrusta en el video (burbuja abajo a la derecha). En Chrome y Edge se abre además una ventanita flotante con los controles. Después de la cuenta regresiva, andá a la pantalla que querés mostrar.';
 }
 function cancelLive() { cleanupLive(); $('live').classList.add('hidden'); $('setup').classList.remove('hidden'); }
 $('cancelBtn').addEventListener('click', cancelLive);

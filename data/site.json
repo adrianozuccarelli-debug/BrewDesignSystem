@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "updated": "2026-12-09",
   "figma": {
     "file": "Growlat Design System",
@@ -269,6 +269,13 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.7.0",
+      "date": "2026-12-09",
+      "notes": [
+        "Grabador de demos: la cámara ahora se incrusta en el video por software (compositando pantalla + cámara en un canvas). Sale siempre, en cualquier navegador y aunque se comparta una sola pestaña o ventana, sin depender de la burbuja flotante."
+      ]
+    },
     {
       "version": "2.6.0",
       "date": "2026-12-09",
