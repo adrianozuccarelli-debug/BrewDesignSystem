@@ -236,9 +236,13 @@ const PAGES = {
       html += `<div class="demo-grid">${list.map((x) => {
         const sum = x.summary || x.description || '';
         const doc = x.docUrl ? `<div class="demo-doc"><span class="demo-doc-cap">Documentación de producto</span><a href="${esc(x.docUrl)}" target="_blank" rel="noopener">${esc(x.docLabel || x.docUrl)}</a></div>` : '';
+        const loom = x.loomId;
+        const embed = loom ? `https://www.loom.com/embed/${encodeURIComponent(x.loomId)}` : `https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/preview`;
+        const openUrl = loom ? `https://www.loom.com/share/${encodeURIComponent(x.loomId)}` : `https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view`;
+        const openLabel = loom ? 'Abrir en Loom' : 'Abrir en Drive';
         return `
         <article class="demo-card">
-          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-drive="${esc(x.driveId)}" aria-label="Reproducir ${esc(x.title)}">
+          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-embed="${esc(embed)}" aria-label="Reproducir ${esc(x.title)}">
             ${x.thumb ? `<img class="demo-thumb" src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}
             <span class="demo-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg></span>
             ${x.duration ? `<span class="demo-dur">${esc(x.duration)}</span>` : ''}
@@ -248,15 +252,15 @@ const PAGES = {
             <h3 class="demo-title">${esc(x.title)}</h3>
             ${sum ? `<p class="demo-desc">${esc(sum)}</p>` : ''}
             ${doc}
-            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><a href="https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view" target="_blank" rel="noopener">Abrir en Drive</a></div>
+            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><a href="${esc(openUrl)}" target="_blank" rel="noopener">${openLabel}</a></div>
           </div>
         </article>`;
       }).join('')}</div>`;
     }
     html += card('Cómo se suma una demo', `<ol class="v2-steps">
       <li><strong>Grabar</strong><p>Abrí el grabador desde el menú de plataforma (arriba a la derecha) → <em>Grabar demo</em>. Elegí cámara y micrófono y compartí la pantalla: la cámara se incrusta sola en el video, en cualquier navegador.</p></li>
-      <li><strong>Descargar y subir</strong><p>Descargá el video y subilo a la carpeta de demos en Drive. Compartilo como «Cualquier persona de Growlat con el link», con permiso de lector. Si querés miniatura, subí también una imagen y compartila igual.</p></li>
-      <li><strong>Publicar</strong><p>En el grabador, pegá el link de Drive, el resumen, la miniatura y el link de documentación de producto, y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
+      <li><strong>Subir (o usar Loom)</strong><p>Subí el video a la carpeta de demos en Drive y compartilo como «Cualquier persona de Growlat con el link» (lector). <strong>¿Ya está en Loom?</strong> No subís nada: usás el link de Loom directo (tiene que estar compartido como público / con el link). Si querés miniatura, subí también una imagen y compartila igual.</p></li>
+      <li><strong>Publicar</strong><p>En el grabador, pegá el link de <strong>Drive o de Loom</strong>, el resumen, la miniatura y el link de documentación de producto, y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
     </ol><p class="v2-note">Los videos no se suben al repo: GitHub Pages limita el peso de los archivos y del sitio. Para verlos embebidos hay que tener la sesión de Google de Growlat abierta.</p>`);
     return html;
   },
@@ -370,7 +374,7 @@ async function render() {
   page.querySelectorAll('.demo-player').forEach(b => b.addEventListener('click', () => {
     const f = document.createElement('iframe');
     f.className = 'demo-frame'; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
-    f.src = `https://drive.google.com/file/d/${encodeURIComponent(b.dataset.drive)}/preview`;
+    f.src = b.dataset.embed;
     f.title = b.getAttribute('aria-label'); b.replaceWith(f);
   }));
   await hydrateFragments(page);

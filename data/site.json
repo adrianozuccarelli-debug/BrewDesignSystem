@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "updated": "2026-12-09",
   "figma": {
     "file": "Growlat Design System",
@@ -269,6 +269,13 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.9.0",
+      "date": "2026-12-10",
+      "notes": [
+        "Demos: ahora también se pueden publicar videos de Loom pegando el link (loom.com/share/…), además de Google Drive. La card lo embebe igual y el botón dice «Abrir en Loom»."
+      ]
+    },
     {
       "version": "2.8.0",
       "date": "2026-12-10",

@@ -186,6 +186,7 @@ pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:1
         <div class="field"><label class="label" for="dPlat">Plataforma</label><select id="dPlat"><option value="conversations">Growlat Conversations</option><option value="app">Growlat App</option></select></div>
         <div class="field"><label class="label" for="dJira">Ticket de Jira</label><input type="text" id="dJira" placeholder="Ej.: MID-2380"></div>
         <div class="field full"><label class="label" for="dLink">Link de Drive</label><input type="url" id="dLink" placeholder="https://drive.google.com/file/d/…/view"></div>
+        <div class="field full"><label class="label" for="dLoom">…o link de Loom (en vez de Drive)</label><input type="url" id="dLoom" placeholder="https://www.loom.com/share/…"></div>
         <div class="field full"><label class="label" for="dSummary">Resumen · de qué se trata</label><input type="text" id="dSummary" placeholder="Una o dos líneas: qué funcionalidad muestra y para quién"></div>
         <div class="field full"><label class="label" for="dThumb">Miniatura · link de imagen (opcional)</label><input type="url" id="dThumb" placeholder="https://… imagen subida a Drive y compartida"></div>
         <div class="field"><label class="label" for="dDocUrl">Documentación de producto · link</label><input type="url" id="dDocUrl" placeholder="https://… Confluence, Jira, Notion…"></div>
@@ -540,17 +541,22 @@ window.addEventListener('beforeunload', e => {
 
 /* ─── 4. Ficha para data/demos.json ──────────────────────── */
 const driveId = url => { const m = String(url).match(/\/file\/d\/([\w-]{10,})/) || String(url).match(/[?&]id=([\w-]{10,})/); return m ? m[1] : null; };
+const loomId = url => { const m = String(url).match(/loom\.com\/(?:share|embed)\/([\w-]{12,})/); return m ? m[1] : null; };
 function renderSnippet() {
-  const link = $('dLink').value.trim(), id = driveId(link);
-  $('linkErr').classList.toggle('hidden', !link || !!id);
+  const link = $('dLink').value.trim(), id = driveId(link), loom = loomId($('dLoom').value.trim());
+  $('linkErr').classList.toggle('hidden', !!loom || !link || !!id);
   const entry = { title: $('dTitle').value.trim() || 'Título de la demo', platform: $('dPlat').value,
-    jira: $('dJira').value.trim().toUpperCase(), driveId: id || 'ID_DEL_ARCHIVO',
-    date: new Date().toISOString().slice(0, 10), duration: S.durLabel || '',
-    summary: $('dSummary').value.trim(), thumb: $('dThumb').value.trim(),
-    docUrl: $('dDocUrl').value.trim(), docLabel: $('dDocLabel').value.trim() };
+    jira: $('dJira').value.trim().toUpperCase() };
+  if (loom) entry.loomId = loom; else entry.driveId = id || 'ID_DEL_ARCHIVO';
+  entry.date = new Date().toISOString().slice(0, 10);
+  entry.duration = S.durLabel || '';
+  entry.summary = $('dSummary').value.trim();
+  entry.thumb = $('dThumb').value.trim();
+  entry.docUrl = $('dDocUrl').value.trim();
+  entry.docLabel = $('dDocLabel').value.trim();
   $('snippet').textContent = JSON.stringify(entry, null, 2);
 }
-['dTitle', 'dPlat', 'dJira', 'dLink', 'dSummary', 'dThumb', 'dDocUrl', 'dDocLabel'].forEach(id => $(id).addEventListener('input', renderSnippet));
+['dTitle', 'dPlat', 'dJira', 'dLink', 'dLoom', 'dSummary', 'dThumb', 'dDocUrl', 'dDocLabel'].forEach(id => $(id).addEventListener('input', renderSnippet));
 $('copyBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('snippet').textContent + ','); $('copyOk').textContent = 'Copiada.'; }
   catch (e) { $('copyOk').textContent = 'No se pudo copiar: seleccioná el texto a mano.'; }

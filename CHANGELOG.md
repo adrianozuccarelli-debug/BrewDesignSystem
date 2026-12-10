@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.9.0 — 2026-12-10
+- **Demos**: soporte de **Loom**. Además de Google Drive, se puede publicar un video pegando el link de Loom (`loom.com/share/…`): la card lo embebe (`loom.com/embed/…`) y el footer muestra «Abrir en Loom». El reproductor pasó a ser agnóstico de proveedor (campo `loomId` en la ficha, en vez de `driveId`).
+
 ## 2.8.0 — 2026-12-10
 - **Grabador**: **autorretrato de cámara en vivo** en la pantalla de grabación — ahora te ves mientras grabás, no solo en el video final.
 - **Grabar demo** se movió al **menú de plataforma** (arriba a la derecha): se separó la funcionalidad de grabar de la página de **Demos**, que queda solo para ver las demos.
