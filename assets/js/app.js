@@ -57,18 +57,25 @@ function applyPlatform(p) {
 }
 function buildPlatformMenu() {
   const dd = $('#platformDropdown');
-  dd.innerHTML = '<p class="platform-dropdown-label">Cambiar plataforma</p>' + Object.entries(STATE.site.platforms).map(([k, p]) => {
+  const options = Object.entries(STATE.site.platforms).map(([k, p]) => {
     const hex = resolve('primary/500', k).hex;
     return `<button class="platform-option" role="option" data-platform="${k}">
       <div class="platform-option-icon" style="background:${hex}">${esc(p.initial)}</div>
       <div class="platform-option-info"><div class="platform-option-name">${esc(p.name)}</div><div class="platform-option-desc">${esc(p.desc)}</div></div>
     </button>`;
   }).join('');
+  dd.innerHTML = '<p class="platform-dropdown-label">Cambiar plataforma</p>' + options +
+    '<div class="platform-dropdown-sep" role="separator"></div>' +
+    '<p class="platform-dropdown-label">Herramientas</p>' +
+    `<a class="platform-action" href="grabador/" target="_blank" rel="noopener">
+      <div class="platform-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><circle cx="9" cy="9" r="3" fill="currentColor" stroke="none"/></svg></div>
+      <div class="platform-option-info"><div class="platform-option-name">Grabar demo</div><div class="platform-option-desc">Pantalla, cámara y micrófono</div></div>
+    </a>`;
   const trigger = $('#platformTrigger');
   const close = () => { dd.classList.remove('open'); trigger.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); };
   trigger.addEventListener('click', e => { e.stopPropagation(); const open = !dd.classList.contains('open');
     dd.classList.toggle('open', open); trigger.classList.toggle('open', open); trigger.setAttribute('aria-expanded', String(open)); });
-  dd.addEventListener('click', e => { const b = e.target.closest('.platform-option'); if (b) { close(); applyPlatform(b.dataset.platform); } });
+  dd.addEventListener('click', e => { const b = e.target.closest('.platform-option'); if (b) { close(); applyPlatform(b.dataset.platform); return; } if (e.target.closest('.platform-action')) close(); });
   document.addEventListener('click', e => { if (!$('#platformSelector').contains(e.target)) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 }
@@ -221,29 +228,35 @@ const PAGES = {
   demos() {
     const d = STATE.demos || { demos: [] }, p = STATE.site.platforms;
     const list = [...d.demos].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const right = `<a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a>${d.driveFolder ? `<a class="btn btn-secondary" href="${esc(d.driveFolder)}" target="_blank" rel="noopener">Carpeta de Drive</a>` : ''}`;
+    const right = d.driveFolder ? `<a class="btn btn-secondary" href="${esc(d.driveFolder)}" target="_blank" rel="noopener">Carpeta de Drive</a>` : '';
     let html = header('Recursos', 'Demos de producto', 'Videos cortos o largos que muestran cómo funciona una funcionalidad. Se graban con el grabador del sitio (pantalla, cámara y micrófono, sin límite de tiempo) y se guardan en Drive.', `<div class="demo-actions">${right}</div>`);
     if (!list.length) {
       html += `<div class="v2-empty"><p class="v2-empty-title">Todavía no hay demos</p><p>Grabá la primera con el grabador, subila a Drive y sumá su ficha a <code>data/demos.json</code>.</p><a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a></div>`;
     } else {
-      html += `<div class="demo-grid">${list.map((x, i) => `
+      html += `<div class="demo-grid">${list.map((x) => {
+        const sum = x.summary || x.description || '';
+        const doc = x.docUrl ? `<div class="demo-doc"><span class="demo-doc-cap">Documentación de producto</span><a href="${esc(x.docUrl)}" target="_blank" rel="noopener">${esc(x.docLabel || x.docUrl)}</a></div>` : '';
+        return `
         <article class="demo-card">
-          <button class="demo-player" data-drive="${esc(x.driveId)}" aria-label="Reproducir ${esc(x.title)}">
+          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-drive="${esc(x.driveId)}" aria-label="Reproducir ${esc(x.title)}">
+            ${x.thumb ? `<img class="demo-thumb" src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}
             <span class="demo-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg></span>
             ${x.duration ? `<span class="demo-dur">${esc(x.duration)}</span>` : ''}
           </button>
           <div class="demo-body">
             <div class="demo-tags"><span class="badge badge-neutral">${esc((p[x.platform] || {}).name || x.platform)}</span>${x.jira ? `<span class="badge badge-neutral">${esc(x.jira)}</span>` : ''}</div>
             <h3 class="demo-title">${esc(x.title)}</h3>
-            ${x.description ? `<p class="demo-desc">${esc(x.description)}</p>` : ''}
+            ${sum ? `<p class="demo-desc">${esc(sum)}</p>` : ''}
+            ${doc}
             <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><a href="https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view" target="_blank" rel="noopener">Abrir en Drive</a></div>
           </div>
-        </article>`).join('')}</div>`;
+        </article>`;
+      }).join('')}</div>`;
     }
     html += card('Cómo se suma una demo', `<ol class="v2-steps">
-      <li><strong>Grabar</strong><p>Abrí el <a href="grabador/" target="_blank" rel="noopener">grabador</a>, elegí cámara y micrófono y compartí <em>Pantalla completa</em> para que la burbuja de cámara salga en el video. Funciona en Chrome y Edge de escritorio.</p></li>
-      <li><strong>Descargar y subir</strong><p>Descargá el video y subilo a la carpeta de demos en Drive. Compartilo como «Cualquier persona de Growlat con el link», con permiso de lector.</p></li>
-      <li><strong>Publicar</strong><p>En el grabador, pegá el link de Drive y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
+      <li><strong>Grabar</strong><p>Abrí el grabador desde el menú de plataforma (arriba a la derecha) → <em>Grabar demo</em>. Elegí cámara y micrófono y compartí la pantalla: la cámara se incrusta sola en el video, en cualquier navegador.</p></li>
+      <li><strong>Descargar y subir</strong><p>Descargá el video y subilo a la carpeta de demos en Drive. Compartilo como «Cualquier persona de Growlat con el link», con permiso de lector. Si querés miniatura, subí también una imagen y compartila igual.</p></li>
+      <li><strong>Publicar</strong><p>En el grabador, pegá el link de Drive, el resumen, la miniatura y el link de documentación de producto, y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
     </ol><p class="v2-note">Los videos no se suben al repo: GitHub Pages limita el peso de los archivos y del sitio. Para verlos embebidos hay que tener la sesión de Google de Growlat abierta.</p>`);
     return html;
   },

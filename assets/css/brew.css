@@ -339,6 +339,39 @@ body {
   opacity: 1;
 }
 
+.platform-dropdown-sep {
+  height: 1px;
+  background: var(--n100);
+  margin: 0.375rem 0.25rem;
+}
+
+.platform-action {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background 120ms ease;
+  width: 100%;
+  text-decoration: none;
+  font-family: var(--font-body);
+}
+
+.platform-action:hover { background: var(--n50); }
+
+.platform-action-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-50);
+  color: var(--brand-500);
+  flex-shrink: 0;
+}
+
 /* ─── GitHub link ───────────────────────────────────────── */
 .topbar-link {
   display: flex;

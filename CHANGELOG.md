@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 — 2026-12-10
+- **Grabador**: **autorretrato de cámara en vivo** en la pantalla de grabación — ahora te ves mientras grabás, no solo en el video final.
+- **Grabar demo** se movió al **menú de plataforma** (arriba a la derecha): se separó la funcionalidad de grabar de la página de **Demos**, que queda solo para ver las demos.
+- **Cards de demos** rediseñadas: **miniatura** (imagen propia), **resumen** de qué se trata el video y un link de **Documentación de producto** (etiqueta + URL), en vez del link de Figma.
+- La ficha del grabador (`data/demos.json`) suma los campos `summary`, `thumb`, `docUrl` y `docLabel`.
+
 ## 2.7.0 — 2026-12-09
 - **Grabador de demos**: la cámara ahora se **incrusta en el video por software**, compositando pantalla + cámara en un `canvas` y grabando ese canvas. La burbuja de cámara sale **siempre** en la grabación —en cualquier navegador y aunque compartas una sola pestaña o ventana—, sin depender del Document Picture-in-Picture. La ventanita flotante de Chrome/Edge queda solo como controles.
 
