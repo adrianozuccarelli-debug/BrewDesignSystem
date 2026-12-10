@@ -240,6 +240,7 @@ const PAGES = {
     } else {
       html += `<div class="demo-grid">${list.map((x) => {
         const sum = x.summary || x.description || '';
+        const slug = x.slug || slugify(x.title);
         const doc = x.docUrl ? `<div class="demo-doc"><span class="demo-doc-cap">Documentación de producto</span><a href="${esc(x.docUrl)}" target="_blank" rel="noopener">${esc(x.docLabel || x.docUrl)}</a></div>` : '';
         const loom = x.loomId;
         const embed = loom ? `https://www.loom.com/embed/${encodeURIComponent(x.loomId)}` : `https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/preview`;
@@ -247,7 +248,7 @@ const PAGES = {
         const openLabel = loom ? 'Abrir en Loom' : 'Abrir en Drive';
         return `
         <article class="demo-card">
-          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-embed="${esc(embed)}" aria-label="Reproducir ${esc(x.title)}">
+          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-embed="${esc(embed)}" data-title="${esc(x.title)}" data-open="${esc(openUrl)}" data-open-label="${esc(openLabel)}" data-slug="${esc(slug)}" aria-label="Reproducir ${esc(x.title)}">
             ${x.thumb ? `<img class="demo-thumb" src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}
             <span class="demo-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg></span>
             ${x.duration ? `<span class="demo-dur">${esc(x.duration)}</span>` : ''}
@@ -257,7 +258,7 @@ const PAGES = {
             <h3 class="demo-title">${esc(x.title)}</h3>
             ${sum ? `<p class="demo-desc">${esc(sum)}</p>` : ''}
             ${doc}
-            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><a href="${esc(openUrl)}" target="_blank" rel="noopener">${openLabel}</a></div>
+            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><div class="demo-foot-links"><button type="button" class="demo-link-btn" data-slug="${esc(slug)}" title="Copiar link para compartir">Copiar link</button><a href="${esc(openUrl)}" target="_blank" rel="noopener">${openLabel}</a></div></div>
           </div>
         </article>`;
       }).join('')}</div>`;
@@ -354,6 +355,62 @@ async function hydrateFragments(root) {
   if (typeof legacyInit === 'function') legacyInit(root);
 }
 
+/* ─── Modal de reproductor (modo teatro) ─────────────────── */
+function slugify(s) {
+  return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+function watchURL(slug) {
+  return location.origin + location.pathname.replace(/[^/]*$/, '') + 'd/' + slug + '.html';
+}
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); } catch (_) {} ta.remove();
+  }
+  if (btn) {
+    const o = btn.dataset.label || btn.textContent; btn.dataset.label = o;
+    btn.textContent = '¡Link copiado!'; btn.classList.add('is-copied');
+    clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = o; btn.classList.remove('is-copied'); }, 1800);
+  }
+}
+function ensureModal() {
+  let m = $('#demoModal');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'demoModal'; m.className = 'demo-modal'; m.hidden = true;
+  m.innerHTML = `<div class="demo-modal-backdrop" data-close></div>
+    <div class="demo-modal-dialog" role="dialog" aria-modal="true" aria-label="Reproductor de demo">
+      <div class="demo-modal-head"><h2 class="demo-modal-title"></h2><button type="button" class="demo-modal-close" data-close aria-label="Cerrar">✕</button></div>
+      <div class="demo-modal-video"></div>
+      <div class="demo-modal-foot"><button type="button" class="demo-modal-copy demo-link-btn">Copiar link</button><a class="demo-modal-open" target="_blank" rel="noopener"></a></div>
+    </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemoModal(); });
+  m.querySelector('.demo-modal-copy').addEventListener('click', e => copyText(watchURL(m.dataset.slug), e.currentTarget));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDemoModal(); });
+  return m;
+}
+function openDemoModal(data) {
+  const m = ensureModal();
+  m.dataset.slug = data.slug || '';
+  m.querySelector('.demo-modal-title').textContent = data.title || '';
+  const f = document.createElement('iframe');
+  f.className = 'demo-modal-frame'; f.allow = 'autoplay; fullscreen; picture-in-picture';
+  f.allowFullscreen = true; f.src = data.embed; f.title = data.title || 'Demo';
+  const vid = m.querySelector('.demo-modal-video'); vid.innerHTML = ''; vid.appendChild(f);
+  const open = m.querySelector('.demo-modal-open'); open.href = data.open || '#'; open.textContent = data.openLabel || 'Abrir';
+  m.hidden = false; document.body.classList.add('is-modal-open');
+  m.querySelector('.demo-modal-close').focus();
+}
+function closeDemoModal() {
+  const m = $('#demoModal'); if (!m || m.hidden) return;
+  m.querySelector('.demo-modal-video').innerHTML = '';
+  m.hidden = true; document.body.classList.remove('is-modal-open');
+}
+
 /* ─── Router ─────────────────────────────────────────────── */
 async function render() {
   const slug = (location.hash.replace(/^#\/?/, '') || 'intro').split('?')[0];
@@ -371,12 +428,11 @@ async function render() {
   const title = (STATE.components[slug] || STATE.cases[slug] || STATE.site.foundations.find(f => f.slug === slug) || (STATE.site.architecture || []).find(a => a.slug === slug) || {}).title;
   document.title = title ? `${title} · BREW Design System` : 'BREW Design System';
   $('#main').scrollTop = 0;
-  page.querySelectorAll('.demo-player').forEach(b => b.addEventListener('click', () => {
-    const f = document.createElement('iframe');
-    f.className = 'demo-frame'; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true;
-    f.src = b.dataset.embed;
-    f.title = b.getAttribute('aria-label'); b.replaceWith(f);
-  }));
+  page.querySelectorAll('.demo-player').forEach(b => b.addEventListener('click', () => openDemoModal({
+    embed: b.dataset.embed, title: b.dataset.title, open: b.dataset.open,
+    openLabel: b.dataset.openLabel, slug: b.dataset.slug,
+  })));
+  page.querySelectorAll('.demo-link-btn[data-slug]').forEach(b => b.addEventListener('click', e => copyText(watchURL(b.dataset.slug), e.currentTarget)));
   await hydrateFragments(page);
 }
 

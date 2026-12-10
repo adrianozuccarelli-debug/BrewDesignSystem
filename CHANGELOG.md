@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.13.0 — 2026-12-10
+- **Demos · reproductor en modal (modo teatro)**: al dar play, el video se abre **grande y centrado sobre la página**, sin salir de Demos de producto y **sin pantalla completa**. Se cierra con la **✕**, tocando el fondo o con **Esc**.
+- **Compartir con preview (tipo YouTube)**: cada demo suma un botón **«Copiar link»** (en la card y en el modal). El link apunta a una **página «watch» estática** por video (`/d/<slug>.html`) con meta tags **Open Graph** (miniatura, título y resumen), así al pegarlo en WhatsApp/Slack/Twitter se ve la **miniatura**. Nota técnica: hace falta una página estática porque los crawlers no ejecutan el JS de la SPA ni leen el `#`.
+- Las páginas watch se regeneran desde `data/demos.json` con **`scripts/gen-demo-pages.ps1`** (se corre en cada publicación de demos).
+
 ## 2.12.0 — 2026-12-10
 - **Demos**: las nuevas demos aparecen **al instante**. Los datos del sitio (`data/*.json`) se piden siempre frescos (`cache: no-store` + parámetro anti-caché), así se evita que el CDN de GitHub sirva una copia vieja ~10 min. Ya no hay que esperar ni forzar recarga para ver una demo recién publicada.
 - Publicadas las primeras demos: **Actualización Octubre** (Loom) y **Actualización Diciembre** (Drive) de Growlat Data Marketing.

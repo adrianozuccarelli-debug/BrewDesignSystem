@@ -3,6 +3,7 @@
   "demos": [
     {
       "title": "Actualización Growlat Data Marketing Diciembre",
+      "slug": "diciembre-2026-data-marketing",
       "platform": "app",
       "jira": "",
       "driveId": "1g9D30EwfDjE4Gp0FlzLFvFvVQyFK21IO",
@@ -15,6 +16,7 @@
     },
     {
       "title": "Actualización Octubre Growlat Data Marketing",
+      "slug": "octubre-2026-data-marketing",
       "platform": "app",
       "jira": "",
       "loomId": "3e46ffd580fd4949be6c27cccdec9557",

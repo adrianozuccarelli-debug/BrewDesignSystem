@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.12.0",
+  "version": "2.13.0",
   "updated": "2026-12-10",
   "figma": {
     "file": "Growlat Design System",
@@ -269,6 +269,15 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.13.0",
+      "date": "2026-12-10",
+      "notes": [
+        "Demos: al dar play, el video se abre en un reproductor grande centrado (modo teatro), sin salir de la página ni ir a pantalla completa. Se cierra con la X, tocando fuera o con Esc.",
+        "Cada demo tiene botón «Copiar link» para compartir. El link lleva a una página del video con preview (miniatura, título y resumen) tipo YouTube al pegarlo en WhatsApp/Slack.",
+        "Páginas «watch» estáticas por video en /d/<slug>.html con meta tags Open Graph; se regeneran con scripts/gen-demo-pages.ps1."
+      ]
+    },
     {
       "version": "2.12.0",
       "date": "2026-12-10",
