@@ -1,7 +1,7 @@
 {
   "name": "BREW Design System",
-  "version": "2.11.0",
-  "updated": "2026-12-09",
+  "version": "2.12.0",
+  "updated": "2026-12-10",
   "figma": {
     "file": "Growlat Design System",
     "url": "https://www.figma.com/design/6FhjQIpcJ6XhSiwYcIBGtr/Growlat-Design-System"
@@ -269,6 +269,14 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.12.0",
+      "date": "2026-12-10",
+      "notes": [
+        "Demos: las nuevas demos aparecen al instante (se quitó el caché del CDN en los datos del sitio); ya no hay que esperar ni forzar recarga para verlas.",
+        "Publicadas las primeras demos: Actualización Octubre (Loom) y Actualización Diciembre (Drive) de Growlat Data Marketing."
+      ]
+    },
     {
       "version": "2.11.0",
       "date": "2026-12-10",

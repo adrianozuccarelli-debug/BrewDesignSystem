@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.0 — 2026-12-10
+- **Demos**: las nuevas demos aparecen **al instante**. Los datos del sitio (`data/*.json`) se piden siempre frescos (`cache: no-store` + parámetro anti-caché), así se evita que el CDN de GitHub sirva una copia vieja ~10 min. Ya no hay que esperar ni forzar recarga para ver una demo recién publicada.
+- Publicadas las primeras demos: **Actualización Octubre** (Loom) y **Actualización Diciembre** (Drive) de Growlat Data Marketing.
+
 ## 2.11.0 — 2026-12-10
 - **Grabador**: la ficha para publicar queda **siempre visible debajo de la config** (antes solo aparecía después de grabar). Así se crea y se copia la ficha en el mismo lugar, se haya grabado o no.
 - **Cache-busting** en CSS/JS (`?v=2.11.0`): después de publicar, los cambios del sitio se ven al instante, sin tener que forzar recarga (Ctrl+F5). El número se bumpea en cada release.

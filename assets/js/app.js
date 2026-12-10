@@ -15,8 +15,9 @@ const MODE = { conversations: 0, app: 1 };
 /* ─── Utilidades ─────────────────────────────────────────── */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const getJSON = url => fetch(url, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
-const getText = url => fetch(url, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(url); return r.text(); });
+const bust = url => url + (url.includes('?') ? '&' : '?') + '_=' + Date.now();
+const getJSON = url => fetch(bust(url), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(url); return r.json(); });
+const getText = url => fetch(bust(url), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(url); return r.text(); });
 
 /** Resuelve un token semántico ("text/primary") o un alias de primitivo ("green/500") a hex. */
 function resolve(name, platform = STATE.platform) {
