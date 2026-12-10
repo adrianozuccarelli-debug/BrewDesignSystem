@@ -1,4 +1,17 @@
 {
   "driveFolder": "https://drive.google.com/drive/folders/1AkcMNCEsByvvFJVGlYjq1-CdvN55kyd6",
-  "demos": []
+  "demos": [
+    {
+      "title": "Actualización Octubre Growlat Data Marketing",
+      "platform": "app",
+      "jira": "",
+      "loomId": "3e46ffd580fd4949be6c27cccdec9557",
+      "date": "2026-12-10",
+      "duration": "",
+      "summary": "Actualización de la plataforma Growlat data marketing de Octubre.",
+      "thumb": "https://drive.google.com/thumbnail?id=19MHnHLE3kO_5sxWvDSR4RLl0tXekH_ML&sz=w640",
+      "docUrl": "https://help.growlat.com/es/articles/17643861-2026-octubre-product-updates",
+      "docLabel": "Ver Documentación"
+    }
+  ]
 }
