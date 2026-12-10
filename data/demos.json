@@ -2,6 +2,18 @@
   "driveFolder": "https://drive.google.com/drive/folders/1AkcMNCEsByvvFJVGlYjq1-CdvN55kyd6",
   "demos": [
     {
+      "title": "Actualización Growlat Data Marketing Diciembre",
+      "platform": "app",
+      "jira": "",
+      "driveId": "1g9D30EwfDjE4Gp0FlzLFvFvVQyFK21IO",
+      "date": "2026-12-10",
+      "duration": "30:00",
+      "summary": "Última Actualización del 2026 - Vemos Reportes, Cálculos de Segmentos, Segmentos Dinámicos, Segmentos Estáticos, Nuevas funcionalidades del Importador y Cálculos en campañas manuales.",
+      "thumb": "https://drive.google.com/thumbnail?id=1YSp4kw2hQBZp1FdjAUxY6pJubz4XuI6X&sz=w640",
+      "docUrl": "https://help.growlat.com/es/articles/18771489-2026-diciembre-product-updates",
+      "docLabel": "Documentación de producto"
+    },
+    {
       "title": "Actualización Octubre Growlat Data Marketing",
       "platform": "app",
       "jira": "",
