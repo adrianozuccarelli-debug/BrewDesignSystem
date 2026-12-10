@@ -70,6 +70,10 @@ function buildPlatformMenu() {
     `<a class="platform-action" href="grabador/" target="_blank" rel="noopener">
       <div class="platform-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><circle cx="9" cy="9" r="3" fill="currentColor" stroke="none"/></svg></div>
       <div class="platform-option-info"><div class="platform-option-name">Grabar demo</div><div class="platform-option-desc">Pantalla, cámara y micrófono</div></div>
+    </a>` +
+    `<a class="platform-action" href="grabador/#publicar" target="_blank" rel="noopener">
+      <div class="platform-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v10M4 9h10"/></svg></div>
+      <div class="platform-option-info"><div class="platform-option-name">Sumar un video</div><div class="platform-option-desc">Drive o Loom que ya tengas</div></div>
     </a>`;
   const trigger = $('#platformTrigger');
   const close = () => { dd.classList.remove('open'); trigger.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); };
@@ -231,7 +235,7 @@ const PAGES = {
     const right = d.driveFolder ? `<a class="btn btn-secondary" href="${esc(d.driveFolder)}" target="_blank" rel="noopener">Carpeta de Drive</a>` : '';
     let html = header('Recursos', 'Demos de producto', 'Videos cortos o largos que muestran cómo funciona una funcionalidad. Se graban con el grabador del sitio (pantalla, cámara y micrófono, sin límite de tiempo) y se guardan en Drive.', `<div class="demo-actions">${right}</div>`);
     if (!list.length) {
-      html += `<div class="v2-empty"><p class="v2-empty-title">Todavía no hay demos</p><p>Grabá la primera con el grabador, subila a Drive y sumá su ficha a <code>data/demos.json</code>.</p><a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a></div>`;
+      html += `<div class="v2-empty"><p class="v2-empty-title">Todavía no hay demos</p><p>Grabá una con el grabador, o sumá un video que ya tengas (Drive o Loom).</p><div class="demo-actions"><a class="btn btn-primary" href="grabador/" target="_blank" rel="noopener">Grabar demo</a><a class="btn btn-secondary" href="grabador/#publicar" target="_blank" rel="noopener">Sumar un video</a></div></div>`;
     } else {
       html += `<div class="demo-grid">${list.map((x) => {
         const sum = x.summary || x.description || '';
@@ -257,11 +261,6 @@ const PAGES = {
         </article>`;
       }).join('')}</div>`;
     }
-    html += card('Cómo se suma una demo', `<ol class="v2-steps">
-      <li><strong>Grabar</strong><p>Abrí el grabador desde el menú de plataforma (arriba a la derecha) → <em>Grabar demo</em>. Elegí cámara y micrófono y compartí la pantalla: la cámara se incrusta sola en el video, en cualquier navegador.</p></li>
-      <li><strong>Subir (o usar Loom)</strong><p>Subí el video a la carpeta de demos en Drive y compartilo como «Cualquier persona de Growlat con el link» (lector). <strong>¿Ya está en Loom?</strong> No subís nada: usás el link de Loom directo (tiene que estar compartido como público / con el link). Si querés miniatura, subí también una imagen y compartila igual.</p></li>
-      <li><strong>Publicar</strong><p>En el grabador, pegá el link de <strong>Drive o de Loom</strong>, el resumen, la miniatura y el link de documentación de producto, y copiá la ficha. Va en <code>data/demos.json</code>; también se la podés pasar a Claude en el proyecto Agente DS.</p></li>
-    </ol><p class="v2-note">Los videos no se suben al repo: GitHub Pages limita el peso de los archivos y del sitio. Para verlos embebidos hay que tener la sesión de Google de Growlat abierta.</p>`);
     return html;
   },
 

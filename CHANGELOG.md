@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.0 — 2026-12-10
+- **Formulario accesible sin grabar**: la ficha para sumar una demo se abre directo desde el menú de plataforma → **«Sumar un video»** (o `grabador/#publicar`), sin tener que grabar primero. Pensado para videos que ya tenés en **Drive o Loom**. Suma un campo de **Duración** manual.
+- Se **quitó la sección «Cómo se suma una demo»** de la página de Demos.
+
 ## 2.9.0 — 2026-12-10
 - **Demos**: soporte de **Loom**. Además de Google Drive, se puede publicar un video pegando el link de Loom (`loom.com/share/…`): la card lo embebe (`loom.com/embed/…`) y el footer muestra «Abrir en Loom». El reproductor pasó a ser agnóstico de proveedor (campo `loomId` en la ficha, en vez de `driveId`).
 

@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "updated": "2026-12-09",
   "figma": {
     "file": "Growlat Design System",
@@ -269,6 +269,14 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.10.0",
+      "date": "2026-12-10",
+      "notes": [
+        "El formulario para sumar una demo ya no exige grabar: se abre directo desde el menú de plataforma → «Sumar un video» (o grabador/#publicar), con un campo de duración manual. Pensado para videos que ya tenés en Drive o Loom.",
+        "Se quitó la sección «Cómo se suma una demo» de la página de Demos."
+      ]
+    },
     {
       "version": "2.9.0",
       "date": "2026-12-10",
