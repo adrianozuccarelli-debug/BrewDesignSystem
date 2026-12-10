@@ -259,7 +259,7 @@ const PAGES = {
             <div class="demo-tags"><span class="badge badge-neutral">${esc((p[x.platform] || {}).name || x.platform)}</span>${x.jira ? `<span class="badge badge-neutral">${esc(x.jira)}</span>` : ''}</div>
             <h3 class="demo-title">${esc(x.title)}</h3>
             ${sum ? `<p class="demo-desc">${esc(sum)}</p>` : ''}
-            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><div class="demo-foot-links">${primary}<button type="button" class="demo-link-btn demo-link-btn--secondary" data-slug="${esc(slug)}" title="Copiar link para compartir">Copiar link</button></div></div>
+            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><div class="demo-foot-links"><button type="button" class="demo-link-btn demo-link-btn--secondary" data-slug="${esc(slug)}" title="Copiar link para compartir">Copiar link</button>${primary}</div></div>
           </div>
         </article>`;
       }).join('')}</div>`;
@@ -386,7 +386,7 @@ function ensureModal() {
     <div class="demo-modal-dialog" role="dialog" aria-modal="true" aria-label="Reproductor de demo">
       <div class="demo-modal-head"><h2 class="demo-modal-title"></h2><button type="button" class="demo-modal-close" data-close aria-label="Cerrar">✕</button></div>
       <div class="demo-modal-video"></div>
-      <div class="demo-modal-foot"><a class="demo-modal-open demo-foot-primary" target="_blank" rel="noopener"></a><button type="button" class="demo-modal-copy demo-link-btn demo-link-btn--secondary">Copiar link</button></div>
+      <div class="demo-modal-foot"><button type="button" class="demo-modal-copy demo-link-btn demo-link-btn--secondary">Copiar link</button><a class="demo-modal-open demo-foot-primary" target="_blank" rel="noopener"></a></div>
     </div>`;
   document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemoModal(); });

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.15.0 — 2026-12-10
+- **Demos · fix de botones**: se corrige el botón **«Ver documentación»** (el texto quedaba invisible por un choque de especificidad CSS con `.demo-foot a`; ahora el texto blanco se ve) y se **invierte el orden**: primero **«Copiar link»**, después **«Ver documentación»** (en card, modal y página watch).
+
 ## 2.14.0 — 2026-12-10
 - **Demos · botones**: **«Ver documentación»** pasa a ser el botón **principal** de cada video (en la card, el modal y la página watch), reemplazando a **«Abrir en Drive / Abrir en Loom»** (eliminado). **«Copiar link»** queda como botón **secundario**.
 

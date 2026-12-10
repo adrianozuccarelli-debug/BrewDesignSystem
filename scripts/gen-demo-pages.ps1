@@ -70,8 +70,8 @@ body{margin:0;background:#0e1521;color:#e9eef5;font-family:-apple-system,BlinkMa
 <h1 class="wp-title">__TITLE__</h1>
 <p class="wp-sum">__SUMMARY__</p>
 <div class="wp-actions">
-__DOCPRIMARY__
 <button type="button" class="wp-btn wp-btn-ghost" id="copyBtn">Copiar link</button>
+__DOCPRIMARY__
 </div>
 </div>
 </main>
