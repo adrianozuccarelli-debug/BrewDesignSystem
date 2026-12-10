@@ -132,7 +132,7 @@ pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:1
         </div>
         <div class="alert alert-info" id="camTip">La cámara se incrusta en el video automáticamente, como una burbuja abajo a la derecha. Da igual si compartís <b>pantalla completa</b>, una ventana o una pestaña: la cámara sale siempre, en cualquier navegador.</div>
         <div class="row"><button class="btn btn-primary" id="pickBtn">Elegir qué compartir</button></div>
-        <p class="hint">¿Ya tenés el video (Drive o Loom)? <a href="#publicar" id="toPublish">Armá la ficha sin grabar</a>.</p>
+        <p class="hint">¿Ya tenés el video (Drive o Loom)? No hace falta grabar: completá <a href="#publicar" id="toPublish">la ficha de abajo</a> y copiala.</p>
       </div>
     </div>
   </section>
@@ -174,7 +174,7 @@ pre.code{background:var(--nav);color:#E5E5EA;border-radius:var(--r-md);padding:1
   </section>
 
   <!-- 4. Publicar en Demos -->
-  <section class="card hidden" id="publish">
+  <section class="card" id="publish">
     <div class="card-h">Sumarlo a la página de Demos</div>
     <div class="card-b" style="display:flex;flex-direction:column;gap:16px">
       <ol class="steps">
@@ -279,10 +279,8 @@ document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click'
 }));
 
 function showPublishForm() {
-  $('setup').classList.add('hidden'); $('live').classList.add('hidden'); $('done').classList.add('hidden');
-  $('publish').classList.remove('hidden');
   renderSnippet();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('publish').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('toPublish').addEventListener('click', e => { e.preventDefault(); showPublishForm(); });
 window.addEventListener('hashchange', () => { if (location.hash === '#publicar') showPublishForm(); });

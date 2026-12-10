@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.0 — 2026-12-10
+- **Grabador**: la ficha para publicar queda **siempre visible debajo de la config** (antes solo aparecía después de grabar). Así se crea y se copia la ficha en el mismo lugar, se haya grabado o no.
+- **Cache-busting** en CSS/JS (`?v=2.11.0`): después de publicar, los cambios del sitio se ven al instante, sin tener que forzar recarga (Ctrl+F5). El número se bumpea en cada release.
+
 ## 2.10.0 — 2026-12-10
 - **Formulario accesible sin grabar**: la ficha para sumar una demo se abre directo desde el menú de plataforma → **«Sumar un video»** (o `grabador/#publicar`), sin tener que grabar primero. Pensado para videos que ya tenés en **Drive o Loom**. Suma un campo de **Duración** manual.
 - Se **quitó la sección «Cómo se suma una demo»** de la página de Demos.

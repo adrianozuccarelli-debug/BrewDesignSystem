@@ -1,6 +1,6 @@
 {
   "name": "BREW Design System",
-  "version": "2.10.0",
+  "version": "2.11.0",
   "updated": "2026-12-09",
   "figma": {
     "file": "Growlat Design System",
@@ -269,6 +269,14 @@
     }
   ],
   "changelog": [
+    {
+      "version": "2.11.0",
+      "date": "2026-12-10",
+      "notes": [
+        "Grabador: la ficha para publicar queda SIEMPRE visible debajo de la config, así se crea y se copia en el mismo lugar (ya no aparece solo después de grabar).",
+        "Cache-busting en CSS/JS (?v=): los cambios del sitio se ven al instante después de publicar, sin tener que forzar recarga."
+      ]
+    },
     {
       "version": "2.10.0",
       "date": "2026-12-10",
