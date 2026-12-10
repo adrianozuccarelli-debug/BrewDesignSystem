@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.14.0 — 2026-12-10
+- **Demos · botones**: **«Ver documentación»** pasa a ser el botón **principal** de cada video (en la card, el modal y la página watch), reemplazando a **«Abrir en Drive / Abrir en Loom»** (eliminado). **«Copiar link»** queda como botón **secundario**.
+
 ## 2.13.0 — 2026-12-10
 - **Demos · reproductor en modal (modo teatro)**: al dar play, el video se abre **grande y centrado sobre la página**, sin salir de Demos de producto y **sin pantalla completa**. Se cierra con la **✕**, tocando el fondo o con **Esc**.
 - **Compartir con preview (tipo YouTube)**: cada demo suma un botón **«Copiar link»** (en la card y en el modal). El link apunta a una **página «watch» estática** por video (`/d/<slug>.html`) con meta tags **Open Graph** (miniatura, título y resumen), así al pegarlo en WhatsApp/Slack/Twitter se ve la **miniatura**. Nota técnica: hace falta una página estática porque los crawlers no ejecutan el JS de la SPA ni leen el `#`.

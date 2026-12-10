@@ -241,14 +241,16 @@ const PAGES = {
       html += `<div class="demo-grid">${list.map((x) => {
         const sum = x.summary || x.description || '';
         const slug = x.slug || slugify(x.title);
-        const doc = x.docUrl ? `<div class="demo-doc"><span class="demo-doc-cap">Documentación de producto</span><a href="${esc(x.docUrl)}" target="_blank" rel="noopener">${esc(x.docLabel || x.docUrl)}</a></div>` : '';
         const loom = x.loomId;
         const embed = loom ? `https://www.loom.com/embed/${encodeURIComponent(x.loomId)}` : `https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/preview`;
         const openUrl = loom ? `https://www.loom.com/share/${encodeURIComponent(x.loomId)}` : `https://drive.google.com/file/d/${encodeURIComponent(x.driveId)}/view`;
         const openLabel = loom ? 'Abrir en Loom' : 'Abrir en Drive';
+        const primary = x.docUrl
+          ? `<a class="demo-foot-primary" href="${esc(x.docUrl)}" target="_blank" rel="noopener">Ver documentación</a>`
+          : `<a class="demo-foot-primary" href="${esc(openUrl)}" target="_blank" rel="noopener">${openLabel}</a>`;
         return `
         <article class="demo-card">
-          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-embed="${esc(embed)}" data-title="${esc(x.title)}" data-open="${esc(openUrl)}" data-open-label="${esc(openLabel)}" data-slug="${esc(slug)}" aria-label="Reproducir ${esc(x.title)}">
+          <button class="demo-player${x.thumb ? ' has-thumb' : ''}" data-embed="${esc(embed)}" data-title="${esc(x.title)}" data-open="${esc(openUrl)}" data-open-label="${esc(openLabel)}" data-doc="${esc(x.docUrl || '')}" data-slug="${esc(slug)}" aria-label="Reproducir ${esc(x.title)}">
             ${x.thumb ? `<img class="demo-thumb" src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}
             <span class="demo-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M5 3.5v11l9-5.5z"/></svg></span>
             ${x.duration ? `<span class="demo-dur">${esc(x.duration)}</span>` : ''}
@@ -257,8 +259,7 @@ const PAGES = {
             <div class="demo-tags"><span class="badge badge-neutral">${esc((p[x.platform] || {}).name || x.platform)}</span>${x.jira ? `<span class="badge badge-neutral">${esc(x.jira)}</span>` : ''}</div>
             <h3 class="demo-title">${esc(x.title)}</h3>
             ${sum ? `<p class="demo-desc">${esc(sum)}</p>` : ''}
-            ${doc}
-            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><div class="demo-foot-links"><button type="button" class="demo-link-btn" data-slug="${esc(slug)}" title="Copiar link para compartir">Copiar link</button><a href="${esc(openUrl)}" target="_blank" rel="noopener">${openLabel}</a></div></div>
+            <div class="demo-foot"><span class="v2-muted">${esc(x.date)}</span><div class="demo-foot-links">${primary}<button type="button" class="demo-link-btn demo-link-btn--secondary" data-slug="${esc(slug)}" title="Copiar link para compartir">Copiar link</button></div></div>
           </div>
         </article>`;
       }).join('')}</div>`;
@@ -385,7 +386,7 @@ function ensureModal() {
     <div class="demo-modal-dialog" role="dialog" aria-modal="true" aria-label="Reproductor de demo">
       <div class="demo-modal-head"><h2 class="demo-modal-title"></h2><button type="button" class="demo-modal-close" data-close aria-label="Cerrar">✕</button></div>
       <div class="demo-modal-video"></div>
-      <div class="demo-modal-foot"><button type="button" class="demo-modal-copy demo-link-btn">Copiar link</button><a class="demo-modal-open" target="_blank" rel="noopener"></a></div>
+      <div class="demo-modal-foot"><a class="demo-modal-open demo-foot-primary" target="_blank" rel="noopener"></a><button type="button" class="demo-modal-copy demo-link-btn demo-link-btn--secondary">Copiar link</button></div>
     </div>`;
   document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeDemoModal(); });
@@ -401,7 +402,9 @@ function openDemoModal(data) {
   f.className = 'demo-modal-frame'; f.allow = 'autoplay; fullscreen; picture-in-picture';
   f.allowFullscreen = true; f.src = data.embed; f.title = data.title || 'Demo';
   const vid = m.querySelector('.demo-modal-video'); vid.innerHTML = ''; vid.appendChild(f);
-  const open = m.querySelector('.demo-modal-open'); open.href = data.open || '#'; open.textContent = data.openLabel || 'Abrir';
+  const open = m.querySelector('.demo-modal-open');
+  if (data.doc) { open.href = data.doc; open.textContent = 'Ver documentación'; }
+  else { open.href = data.open || '#'; open.textContent = data.openLabel || 'Abrir'; }
   m.hidden = false; document.body.classList.add('is-modal-open');
   m.querySelector('.demo-modal-close').focus();
 }
@@ -430,7 +433,7 @@ async function render() {
   $('#main').scrollTop = 0;
   page.querySelectorAll('.demo-player').forEach(b => b.addEventListener('click', () => openDemoModal({
     embed: b.dataset.embed, title: b.dataset.title, open: b.dataset.open,
-    openLabel: b.dataset.openLabel, slug: b.dataset.slug,
+    openLabel: b.dataset.openLabel, doc: b.dataset.doc, slug: b.dataset.slug,
   })));
   page.querySelectorAll('.demo-link-btn[data-slug]').forEach(b => b.addEventListener('click', e => copyText(watchURL(b.dataset.slug), e.currentTarget)));
   await hydrateFragments(page);

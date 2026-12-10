@@ -70,9 +70,8 @@ body{margin:0;background:#0e1521;color:#e9eef5;font-family:-apple-system,BlinkMa
 <h1 class="wp-title">__TITLE__</h1>
 <p class="wp-sum">__SUMMARY__</p>
 <div class="wp-actions">
-<button type="button" class="wp-btn" id="copyBtn">Copiar link</button>
-<a class="wp-btn wp-btn-ghost" href="__OPENURL__" target="_blank" rel="noopener">__OPENLABEL__</a>
-__DOC__
+__DOCPRIMARY__
+<button type="button" class="wp-btn wp-btn-ghost" id="copyBtn">Copiar link</button>
 </div>
 </div>
 </main>
@@ -114,10 +113,11 @@ foreach ($x in $demos.demos) {
   } else { $ogImage = ''; $twImage = '' }
 
   $durBadge = if ($x.duration) { '<span class="wp-badge">&#9201; ' + (HtmlEnc $x.duration) + '</span>' } else { '' }
-  $doc = if ($x.docUrl) {
-    $lbl = if ($x.docLabel) { $x.docLabel } else { 'Documentacion' }
-    '<a class="wp-btn wp-btn-ghost" href="' + (HtmlEnc $x.docUrl) + '" target="_blank" rel="noopener">' + (HtmlEnc $lbl) + '</a>'
-  } else { '' }
+  $docPrimary = if ($x.docUrl) {
+    '<a class="wp-btn" href="' + (HtmlEnc $x.docUrl) + '" target="_blank" rel="noopener">Ver documentaci&oacute;n</a>'
+  } else {
+    '<a class="wp-btn" href="' + (HtmlEnc $openUrl) + '" target="_blank" rel="noopener">' + (HtmlEnc $openLabel) + '</a>'
+  }
 
   $html = $tpl.
     Replace('__TITLE__',    (HtmlEnc $x.title)).
@@ -128,9 +128,7 @@ foreach ($x in $demos.demos) {
     Replace('__EMBED__',    (HtmlEnc $embed)).
     Replace('__PLATFORM__', (HtmlEnc $platName)).
     Replace('__DURBADGE__', $durBadge).
-    Replace('__OPENURL__',  (HtmlEnc $openUrl)).
-    Replace('__OPENLABEL__',(HtmlEnc $openLabel)).
-    Replace('__DOC__',      $doc)
+    Replace('__DOCPRIMARY__', $docPrimary)
 
   $path = Join-Path $outDir "$slug.html"
   [System.IO.File]::WriteAllText($path, $html, $utf8)
